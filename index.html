@@ -1,0 +1,1794 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ECO ADVENTURE - Jelajah Rantai Makanan & Jaring-Jaring Makanan</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: 'Fredoka', system-ui, sans-serif;
+      --font-body: 'Nunito', system-ui, sans-serif;
+    }
+    body {
+      font-family: var(--font-body);
+      background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 35%, #dcfce7 75%, #bbf7d0 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      color: #1e293b;
+    }
+    h1, h2, h3, h4, .font-display {
+      font-family: var(--font-display);
+    }
+    /* Animasi Transisi & Karakter */
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes bounceSoft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+      70% { box-shadow: 0 0 0 14px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .view-enter {
+      animation: fadeInUp 0.4s ease-out both;
+    }
+    .float-slow {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+    .float-delay {
+      animation: floatSlow 4.2s ease-in-out 0.8s infinite;
+    }
+    .btn-adventure {
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn-adventure:active {
+      transform: translateY(3px) scale(0.98);
+    }
+    .btn-pulse {
+      animation: pulseRing 2.2s infinite;
+    }
+    .card-3d {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      box-shadow: 0 8px 0 rgba(15, 23, 42, 0.08), 0 12px 24px rgba(15, 23, 42, 0.08);
+    }
+    .card-3d:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 0 rgba(15, 23, 42, 0.09), 0 18px 28px rgba(15, 23, 42, 0.12);
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #e0f2fe; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #22c55e; border-radius: 99px; }
+    /* Print styling untuk LKPD */
+    @media print {
+      body { background: #ffffff !important; }
+      header, .no-print, #floating-controls, #toast-container { display: none !important; }
+      #view-lkpd { box-shadow: none !important; border: none !important; padding: 0 !important; }
+      .print-break { page-break-inside: avoid; }
+    }
+    /* Loading Screen */
+    #loading-screen {
+      background: linear-gradient(135deg, #0ea5e9 0%, #22c55e 55%, #facc15 100%);
+      transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    .bar-fill {
+      transition: height 0.7s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.5s ease;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-yellow-300 selection:text-slate-900">
+
+  <!-- ANIMASI LOADING AWAL -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-white">
+    <div class="text-6xl mb-4 float-slow">🌿🦉🐸</div>
+    <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-wide drop-shadow-md text-center">ECO ADVENTURE</h1>
+    <p class="mt-2 text-lg font-semibold text-yellow-100 text-center">Menyiapkan Petualangan Ekosistem...</p>
+    <div class="w-64 sm:w-80 h-4 bg-white/30 rounded-full overflow-hidden mt-6 p-0.5 shadow-inner">
+      <div id="loading-bar" class="h-full bg-yellow-300 rounded-full bar-fill" style="width: 10%;"></div>
+    </div>
+    <p class="mt-3 text-sm font-bold text-white/90">SDN 1 BULOK • IPAS Sekolah Dasar</p>
+  </div>
+
+  <!-- TOAST / PESAN UMPAN BALIK -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- MODAL PETUNJUK PENGGUNAAN -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-4 border-sky-400 relative view-enter max-h-[90vh] overflow-y-auto">
+      <button onclick="toggleHelp(false)" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-rose-100 text-rose-600 font-bold text-xl hover:bg-rose-200 flex items-center justify-center">✕</button>
+      <div class="flex items-center gap-3 mb-4">
+        <span class="text-3xl">🧭</span>
+        <h3 class="font-display text-2xl font-bold text-sky-700">Petunjuk Penggunaan</h3>
+      </div>
+      <ul class="space-y-2.5 text-slate-700 text-sm sm:text-base font-semibold">
+        <li class="flex gap-2"><span>1️⃣</span><span>Tekan tombol <b>Mulai Petualangan</b> pada halaman pembuka untuk masuk ke Menu Utama.</span></li>
+        <li class="flex gap-2"><span>2️⃣</span><span>Pelajari 11 submateri di menu <b>MATERI</b>. Gunakan tombol <b>Dengarkan Narasi</b> untuk mendengarkan penjelasan suara.</span></li>
+        <li class="flex gap-2"><span>3️⃣</span><span>Coba <b>SIMULASI</b> untuk menyusun rantai makanan, membuat jaring-jaring makanan, dan mengamati perubahan populasi.</span></li>
+        <li class="flex gap-2"><span>4️⃣</span><span>Lakukan <b>PRAKTIKUM</b> virtual dan isi tabel pengamatan langsung di aplikasi.</span></li>
+        <li class="flex gap-2"><span>5️⃣</span><span>Uji ketangkasanmu di <b>GAME</b>, kerjakan <b>LKPD</b> digital (bisa dicetak), lalu selesaikan <b>EVALUASI</b> akhir.</span></li>
+        <li class="flex gap-2"><span>6️⃣</span><span>Atur musik latar, narasi suara, dan volume kapan saja melalui tombol <b>PENGATURAN</b> atau ikon suara di pojok atas.</span></li>
+      </ul>
+      <div class="mt-5 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-bold text-center">
+        💡 Semua progres belajarmu tersimpan otomatis di perangkat ini selama sesi berlangsung!
+      </div>
+      <button onclick="toggleHelp(false)" class="mt-5 w-full py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-lg btn-adventure shadow-md">
+        Mengerti, Ayo Belajar! 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- HEADER NAVIGASI GLOBAL (Tampil setelah halaman pembuka) -->
+  <header id="app-header" class="hidden sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b-4 border-emerald-400 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="navigate('menu')" class="flex items-center gap-2 px-3 sm:px-4 py-2 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-sm sm:text-base shadow btn-adventure" title="Kembali ke Menu Utama">
+          <span>🏠</span><span class="hidden sm:inline">HOME</span>
+        </button>
+        <div class="leading-tight">
+          <div class="font-display font-bold text-emerald-700 text-base sm:text-lg tracking-wide">ECO ADVENTURE</div>
+          <div id="header-subtitle" class="text-[11px] sm:text-xs font-bold text-sky-600">Menu Utama</div>
+        </div>
+      </div>
+
+      <!-- Progress Bar Mini di Header -->
+      <div class="hidden md:flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-full border border-slate-200">
+        <span class="text-xs font-bold text-slate-600">Progres:</span>
+        <div class="w-28 h-3 bg-slate-200 rounded-full overflow-hidden">
+          <div id="header-progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-yellow-400 rounded-full bar-fill" style="width: 0%"></div>
+        </div>
+        <span id="header-progress-text" class="text-xs font-extrabold text-emerald-700">0%</span>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button onclick="toggleBgmQuick()" id="btn-quick-bgm" class="w-10 h-10 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-700 font-bold flex items-center justify-center shadow-sm btn-adventure" title="Musik Latar ON/OFF">
+          🔇
+        </button>
+        <button onclick="toggleHelp(true)" class="w-10 h-10 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold flex items-center justify-center shadow-sm btn-adventure" title="Petunjuk Penggunaan">
+          ❓
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- KONTENER UTAMA -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-16">
+
+    <!-- 1. HALAMAN PEMBUKA (COVER) -->
+    <section id="view-cover" class="min-h-[88vh] flex flex-col justify-between rounded-[2rem] bg-gradient-to-b from-sky-400 via-sky-200 to-emerald-400 border-4 border-white shadow-2xl overflow-hidden relative p-5 sm:p-8 view-enter">
+      <!-- Dekorasi Langit SVG -->
+      <svg class="absolute top-0 left-0 w-full h-44 pointer-events-none" viewBox="0 0 1200 200" preserveAspectRatio="none">
+        <circle cx="1050" cy="68" r="46" fill="#fde047" opacity="0.95" />
+        <circle cx="1050" cy="68" r="62" fill="#fef08a" opacity="0.45" />
+        <g fill="#ffffff" opacity="0.88">
+          <ellipse cx="180" cy="62" rx="55" ry="24" />
+          <ellipse cx="220" cy="52" rx="40" ry="26" />
+          <ellipse cx="520" cy="48" rx="60" ry="22" />
+          <ellipse cx="565" cy="42" rx="38" ry="22" />
+          <ellipse cx="830" cy="70" rx="48" ry="20" />
+        </g>
+      </svg>
+
+      <!-- Baris Identitas Atas -->
+      <div class="relative z-10 flex flex-wrap items-center justify-between gap-2">
+        <div class="inline-flex items-center gap-2 bg-white/90 px-4 py-1.5 rounded-full shadow font-bold text-emerald-700 text-xs sm:text-sm">
+          <span>🏫</span> <span>SDN 1 BULOK • IPAS SD</span>
+        </div>
+        <button onclick="toggleHelp(true)" class="inline-flex items-center gap-1.5 bg-yellow-300 hover:bg-yellow-400 text-slate-900 px-4 py-1.5 rounded-full shadow font-bold text-xs sm:text-sm btn-adventure">
+          <span>❓</span> <span>Petunjuk</span>
+        </button>
+      </div>
+
+      <!-- Konten Tengah Cover -->
+      <div class="relative z-10 text-center my-6 sm:my-8">
+        <div class="inline-block px-4 py-1 rounded-full bg-emerald-600 text-white font-display font-semibold text-xs sm:text-sm tracking-widest uppercase shadow mb-3">
+          Media Pembelajaran Interaktif
+        </div>
+        <h1 class="font-display text-5xl sm:text-7xl font-bold text-white drop-shadow-[0_6px_0_rgba(15,118,110,0.45)] tracking-wide">
+          ECO ADVENTURE
+        </h1>
+        <p class="mt-3 text-lg sm:text-2xl font-extrabold text-emerald-950 bg-white/75 inline-block px-6 py-2 rounded-2xl shadow-sm">
+          Jelajah Rantai Makanan dan Jaring-Jaring Makanan
+        </p>
+
+        <!-- Ilustrasi Ekosistem & Karakter Hewan -->
+        <div class="mt-6 flex flex-wrap items-end justify-center gap-3 sm:gap-5 max-w-4xl mx-auto">
+          <div class="bg-white/85 rounded-3xl p-3 shadow-lg border-2 border-emerald-300 float-slow flex flex-col items-center w-24 sm:w-28">
+            <span class="text-4xl sm:text-5xl">🌿</span>
+            <span class="text-xs font-extrabold text-emerald-800 mt-1">Tumbuhan</span>
+          </div>
+          <div class="bg-white/85 rounded-3xl p-3 shadow-lg border-2 border-lime-300 float-delay flex flex-col items-center w-24 sm:w-28">
+            <span class="text-4xl sm:text-5xl">🦗</span>
+            <span class="text-xs font-extrabold text-emerald-800 mt-1">Belalang</span>
+          </div>
+          <div class="bg-white/85 rounded-3xl p-3 shadow-lg border-2 border-amber-300 float-slow flex flex-col items-center w-24 sm:w-28">
+            <span class="text-4xl sm:text-5xl">🐇</span>
+            <span class="text-xs font-extrabold text-amber-800 mt-1">Kelinci</span>
+          </div>
+          <div class="bg-white/85 rounded-3xl p-3 shadow-lg border-2 border-teal-300 float-delay flex flex-col items-center w-24 sm:w-28">
+            <span class="text-4xl sm:text-5xl">🐸</span>
+            <span class="text-xs font-extrabold text-teal-800 mt-1">Katak</span>
+          </div>
+          <div class="bg-white/85 rounded-3xl p-3 shadow-lg border-2 border-orange-300 float-slow flex flex-col items-center w-24 sm:w-28">
+            <span class="text-4xl sm:text-5xl">🐍</span>
+            <span class="text-xs font-extrabold text-orange-800 mt-1">Ular</span>
+          </div>
+          <div class="bg-white/85 rounded-3xl p-3 shadow-lg border-2 border-sky-300 float-delay flex flex-col items-center w-24 sm:w-28">
+            <span class="text-4xl sm:text-5xl">🦅</span>
+            <span class="text-xs font-extrabold text-sky-900 mt-1">Elang</span>
+          </div>
+        </div>
+
+        <!-- Tombol Mulai -->
+        <div class="mt-8">
+          <button onclick="startAdventure()" class="btn-adventure btn-pulse px-9 sm:px-12 py-4 sm:py-5 rounded-full bg-gradient-to-r from-yellow-400 via-amber-400 to-orange-400 hover:from-yellow-300 hover:to-orange-300 text-slate-900 font-display font-bold text-xl sm:text-2xl shadow-[0_8px_0_#b45309] border-4 border-white">
+            🚀 MULAI PETUALANGAN
+          </button>
+        </div>
+      </div>
+
+      <!-- Identitas Pengembang Bawah -->
+      <div class="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-2 bg-emerald-900/80 text-white px-5 py-3 rounded-2xl text-xs sm:text-sm font-semibold">
+        <div>👨‍🏫 Pengembang: <span class="text-yellow-300 font-bold">Galam Pratama Putra, S.Pd.</span></div>
+        <div>📍 Instansi: <span class="text-yellow-300 font-bold">SDN 1 BULOK</span></div>
+      </div>
+    </section>
+
+    <!-- 2. MENU UTAMA -->
+    <section id="view-menu" class="hidden view-enter">
+      <!-- Banner Selamat Datang & Progres -->
+      <div class="rounded-3xl bg-gradient-to-r from-emerald-500 via-teal-500 to-sky-500 text-white p-5 sm:p-7 shadow-xl border-4 border-white mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-3 py-1 bg-yellow-300 text-slate-900 rounded-full text-xs font-extrabold mb-2">🌟 PETUALANGAN BELAJAR</span>
+          <h2 class="font-display text-2xl sm:text-4xl font-bold">Selamat Datang, Penjelajah Alam!</h2>
+          <p class="text-white/90 text-sm sm:text-base mt-1 font-semibold">Pilih salah satu menu di bawah ini untuk memulai penjelajahan ekosistem.</p>
+        </div>
+        <div class="bg-white/20 backdrop-blur rounded-2xl p-4 w-full md:w-72 border border-white/30">
+          <div class="flex justify-between text-sm font-bold mb-1.5">
+            <span>Progres Belajarmu</span>
+            <span id="menu-progress-pct">0%</span>
+          </div>
+          <div class="w-full h-4 bg-white/30 rounded-full overflow-hidden p-0.5">
+            <div id="menu-progress-bar" class="h-full bg-yellow-300 rounded-full bar-fill" style="width: 0%;"></div>
+          </div>
+          <p id="menu-progress-detail" class="text-xs text-yellow-100 mt-1.5 font-semibold">Ayo buka materi, simulasi, dan game!</p>
+        </div>
+      </div>
+
+      <!-- 8 Kartu Menu Utama -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
+        <button onclick="navigate('materi')" class="card-3d text-left bg-gradient-to-br from-emerald-400 to-green-600 text-white p-5 rounded-3xl border-4 border-white flex flex-col justify-between min-h-[168px]">
+          <div class="flex items-center justify-between">
+            <span class="text-5xl">📚</span>
+            <span id="badge-materi" class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">11 Topik</span>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-display text-2xl font-bold">1. MATERI</h3>
+            <p class="text-xs sm:text-sm text-emerald-50 font-semibold">Rantai & jaring makanan lengkap dengan narasi audio.</p>
+          </div>
+        </button>
+
+        <button onclick="navigate('simulasi')" class="card-3d text-left bg-gradient-to-br from-sky-400 to-blue-600 text-white p-5 rounded-3xl border-4 border-white flex flex-col justify-between min-h-[168px]">
+          <div class="flex items-center justify-between">
+            <span class="text-5xl">🔬</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">3 Aktivitas</span>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-display text-2xl font-bold">2. SIMULASI</h3>
+            <p class="text-xs sm:text-sm text-sky-50 font-semibold">Susun rantai, jaring makanan & dampak ekosistem.</p>
+          </div>
+        </button>
+
+        <button onclick="navigate('praktikum')" class="card-3d text-left bg-gradient-to-br from-teal-400 to-cyan-600 text-white p-5 rounded-3xl border-4 border-white flex flex-col justify-between min-h-[168px]">
+          <div class="flex items-center justify-between">
+            <span class="text-5xl">🧪</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">Virtual</span>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-display text-2xl font-bold">3. PRAKTIKUM</h3>
+            <p class="text-xs sm:text-sm text-teal-50 font-semibold">Amati sawah, kebun & kolam serta isi tabelnya.</p>
+          </div>
+        </button>
+
+        <button onclick="navigate('game')" class="card-3d text-left bg-gradient-to-br from-amber-400 to-orange-500 text-white p-5 rounded-3xl border-4 border-white flex flex-col justify-between min-h-[168px]">
+          <div class="flex items-center justify-between">
+            <span class="text-5xl">🎮</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">3 Game</span>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-display text-2xl font-bold">4. GAME</h3>
+            <p class="text-xs sm:text-sm text-amber-50 font-semibold">Mainkan tantangan seru & kumpulkan bintang!</p>
+          </div>
+        </button>
+
+        <button onclick="navigate('lkpd')" class="card-3d text-left bg-gradient-to-br from-lime-400 to-emerald-500 text-white p-5 rounded-3xl border-4 border-white flex flex-col justify-between min-h-[168px]">
+          <div class="flex items-center justify-between">
+            <span class="text-5xl">📝</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">Cetak</span>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-display text-2xl font-bold">5. LKPD</h3>
+            <p class="text-xs sm:text-sm text-lime-50 font-semibold">Lembar kerja digital interaktif siap cetak.</p>
+          </div>
+        </button>
+
+        <button onclick="navigate('evaluasi')" class="card-3d text-left bg-gradient-to-br from-rose-400 to-pink-600 text-white p-5 rounded-3xl border-4 border-white flex flex-col justify-between min-h-[168px]">
+          <div class="flex items-center justify-between">
+            <span class="text-5xl">🏆</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">23 Soal</span>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-display text-2xl font-bold">6. EVALUASI</h3>
+            <p class="text-xs sm:text-sm text-rose-50 font-semibold">PG, Benar/Salah, Menjodohkan & Uraian.</p>
+          </div>
+        </button>
+
+        <button onclick="navigate('pengembang')" class="card-3d text-left bg-gradient-to-br from-indigo-400 to-violet-600 text-white p-5 rounded-3xl border-4 border-white flex flex-col justify-between min-h-[168px]">
+          <div class="flex items-center justify-between">
+            <span class="text-5xl">👨‍🏫</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">Profil</span>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-display text-2xl font-bold">7. PENGEMBANG</h3>
+            <p class="text-xs sm:text-sm text-indigo-50 font-semibold">Identitas guru pengembang & SDN 1 BULOK.</p>
+          </div>
+        </button>
+
+        <button onclick="navigate('pengaturan')" class="card-3d text-left bg-gradient-to-br from-slate-500 to-slate-700 text-white p-5 rounded-3xl border-4 border-white flex flex-col justify-between min-h-[168px]">
+          <div class="flex items-center justify-between">
+            <span class="text-5xl">🔊</span>
+            <span class="px-2.5 py-1 rounded-full bg-white/25 text-xs font-extrabold">Audio</span>
+          </div>
+          <div class="mt-4">
+            <h3 class="font-display text-2xl font-bold">8. PENGATURAN</h3>
+            <p class="text-xs sm:text-sm text-slate-100 font-semibold">Atur musik latar, narasi suara & volume.</p>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- 3. MENU 1: MATERI (11 SUBMATERI) -->
+    <section id="view-materi" class="hidden view-enter">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-emerald-400">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b-2 border-emerald-100">
+          <div>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-emerald-700">📚 Materi Pembelajaran</h2>
+            <p class="text-sm font-semibold text-slate-500">Pelajari 11 submateri dan dengarkan narasinya!</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="materi-counter" class="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold text-sm">1 / 11</span>
+          </div>
+        </div>
+
+        <!-- Daftar Pill Submateri -->
+        <div id="materi-tabs" class="flex gap-2 overflow-x-auto pb-2 mb-4"></div>
+
+        <!-- Konten Submateri Aktif -->
+        <div id="materi-content" class="bg-gradient-to-br from-emerald-50 via-sky-50 to-amber-50 rounded-3xl p-4 sm:p-6 border-2 border-emerald-200"></div>
+
+        <!-- Navigasi Sebelumnya / Berikutnya -->
+        <div class="flex items-center justify-between gap-3 mt-5">
+          <button id="btn-materi-prev" onclick="changeMateri(-1)" class="btn-adventure px-5 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-display font-bold text-sm sm:text-base">
+            ⬅️ Sebelumnya
+          </button>
+          <button onclick="navigate('menu')" class="btn-adventure px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-sm hidden sm:inline-flex">
+            🏠 Menu Utama
+          </button>
+          <button id="btn-materi-next" onclick="changeMateri(1)" class="btn-adventure px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-sm sm:text-base shadow">
+            Berikutnya ➡️
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. MENU 2: SIMULASI (3 AKTIVITAS) -->
+    <section id="view-simulasi" class="hidden view-enter">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-sky-400">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-sky-700">🔬 Simulasi Interaktif</h2>
+            <p class="text-sm font-semibold text-slate-500">Pilih aktivitas simulasi di bawah ini untuk bereksperimen!</p>
+          </div>
+        </div>
+
+        <!-- Tab 3 Simulasi -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
+          <button onclick="switchSimTab(1)" id="sim-tab-1" class="py-3 px-4 rounded-2xl font-display font-bold text-sm sm:text-base bg-sky-500 text-white shadow btn-adventure">
+            1️⃣ Susun Rantai Makanan
+          </button>
+          <button onclick="switchSimTab(2)" id="sim-tab-2" class="py-3 px-4 rounded-2xl font-display font-bold text-sm sm:text-base bg-slate-100 text-slate-700 hover:bg-sky-100 btn-adventure">
+            2️⃣ Jaring-Jaring Makanan
+          </button>
+          <button onclick="switchSimTab(3)" id="sim-tab-3" class="py-3 px-4 rounded-2xl font-display font-bold text-sm sm:text-base bg-slate-100 text-slate-700 hover:bg-sky-100 btn-adventure">
+            3️⃣ Apa yang Terjadi Jika...?
+          </button>
+        </div>
+
+        <!-- Simulasi 1: Susun Rantai Makanan -->
+        <div id="sim-panel-1" class="space-y-4">
+          <div class="flex flex-wrap gap-2 items-center justify-between bg-sky-50 p-3 rounded-2xl border border-sky-200">
+            <span class="font-bold text-sky-800 text-sm">Pilih Ekosistem:</span>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="loadChainSim(0)" id="chain-case-0" class="px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs sm:text-sm font-bold">🌿 Padang Rumput</button>
+              <button onclick="loadChainSim(1)" id="chain-case-1" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 text-xs sm:text-sm font-bold border">🌾 Sawah</button>
+              <button onclick="loadChainSim(2)" id="chain-case-2" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 text-xs sm:text-sm font-bold border">🌊 Perairan</button>
+            </div>
+          </div>
+
+          <p class="text-sm font-bold text-slate-600 text-center">Klik organisme secara berurutan dari <b>Produsen</b> menuju <b>Konsumen Puncak</b> (arah perpindahan energi ➡️)!</p>
+
+          <!-- Slot Urutan -->
+          <div id="sim1-slots" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-emerald-50 p-4 rounded-3xl border-2 border-dashed border-emerald-400 min-h-[120px]"></div>
+
+          <!-- Pilihan Organisme -->
+          <div id="sim1-pool" class="flex flex-wrap items-center justify-center gap-3 p-4 bg-white rounded-3xl border-2 border-slate-200"></div>
+
+          <div class="flex flex-wrap justify-center gap-3">
+            <button onclick="checkChainSim()" class="btn-adventure px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold shadow">✅ Periksa Urutan</button>
+            <button onclick="resetChainSim()" class="btn-adventure px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-display font-bold shadow">🔄 Ulangi</button>
+          </div>
+          <div id="sim1-feedback" class="hidden p-4 rounded-2xl text-center font-bold"></div>
+        </div>
+
+        <!-- Simulasi 2: Jaring-Jaring Makanan -->
+        <div id="sim-panel-2" class="hidden space-y-4">
+          <div class="bg-sky-50 p-4 rounded-2xl border border-sky-200 text-sm font-semibold text-slate-700">
+            <b>Cara bermain:</b> Klik <b>organisme yang dimakan</b> (asal energi), lalu klik <b>organisme yang memakannya</b> untuk menggambar panah energi!
+            Contoh: klik <b>Padi</b> lalu klik <b>Tikus</b>.
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+            <div class="lg:col-span-2 bg-gradient-to-b from-sky-100 to-emerald-100 rounded-3xl border-2 border-emerald-300 p-2 relative overflow-hidden">
+              <svg id="web-svg" viewBox="0 0 600 380" class="w-full h-auto select-none"></svg>
+            </div>
+            <div class="bg-white rounded-3xl border-2 border-slate-200 p-4 space-y-3">
+              <h4 class="font-display font-bold text-lg text-emerald-700">Hubungan Terhubung (<span id="web-count">0</span>/7)</h4>
+              <ul id="web-list" class="space-y-1.5 text-sm font-bold text-slate-700 max-h-56 overflow-y-auto">
+                <li class="text-slate-400 italic">Belum ada panah dibuat.</li>
+              </ul>
+              <button onclick="resetWebSim()" class="w-full py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-display font-bold btn-adventure">🔄 Reset Panah</button>
+              <button onclick="autoCompleteWebSim()" class="w-full py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-sm btn-adventure">💡 Tampilkan Contoh Lengkap</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Simulasi 3: Apa yang Terjadi Jika...? -->
+        <div id="sim-panel-3" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <button onclick="runImpactSim(0)" class="impact-btn py-3 px-3 rounded-2xl bg-sky-500 text-white font-bold text-sm btn-adventure shadow">🦗 Belalang Berkurang</button>
+            <button onclick="runImpactSim(1)" class="impact-btn py-3 px-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-700 font-bold text-sm btn-adventure">🐍 Ular Meningkat</button>
+            <button onclick="runImpactSim(2)" class="impact-btn py-3 px-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-700 font-bold text-sm btn-adventure">🌿 Tumbuhan Berkurang</button>
+            <button onclick="runImpactSim(3)" class="impact-btn py-3 px-3 rounded-2xl bg-white border-2 border-slate-200 text-slate-700 font-bold text-sm btn-adventure">🍄 Pengurai Hilang</button>
+          </div>
+
+          <div class="bg-gradient-to-br from-slate-50 to-sky-50 rounded-3xl p-5 border-2 border-sky-200">
+            <h3 id="impact-title" class="font-display text-xl font-bold text-sky-800 mb-3"></h3>
+            <!-- Grafik Batang Populasi -->
+            <div id="impact-chart" class="grid grid-cols-5 gap-2 sm:gap-4 items-end h-52 bg-white rounded-2xl p-4 border border-slate-200 mb-4"></div>
+            <div id="impact-desc" class="bg-white rounded-2xl p-4 border-l-4 border-amber-400 text-sm sm:text-base font-semibold text-slate-700"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. MENU 3: PRAKTIKUM -->
+    <section id="view-praktikum" class="hidden view-enter">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-teal-400 space-y-5">
+        <div class="border-b-2 border-teal-100 pb-3">
+          <span class="inline-block px-3 py-1 bg-teal-100 text-teal-800 rounded-full text-xs font-extrabold mb-1">PRAKTIKUM IPAS</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-teal-700">🧪 Mengamati Hubungan Makan dan Dimakan di Lingkungan Sekolah</h2>
+        </div>
+
+        <!-- Informasi Praktikum -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-teal-50 p-4 rounded-2xl border border-teal-200">
+            <h3 class="font-display font-bold text-lg text-teal-800 mb-2">🎯 Tujuan & Alat Bahan</h3>
+            <p class="text-sm font-semibold text-slate-700 mb-2"><b>Tujuan:</b> Mengidentifikasi tumbuhan dan hewan di lingkungan sekitar serta menjelaskan hubungan makan dan dimakan.</p>
+            <p class="text-sm font-semibold text-slate-700"><b>Alat & Bahan:</b> Buku catatan, pensil, kaca pembesar (opsional), dan aplikasi Eco Adventure.</p>
+          </div>
+          <div class="bg-sky-50 p-4 rounded-2xl border border-sky-200">
+            <h3 class="font-display font-bold text-lg text-sky-800 mb-2">📋 Petunjuk & Langkah Kegiatan</h3>
+            <ol class="text-sm font-semibold text-slate-700 list-decimal list-inside space-y-1">
+              <li>Amati lingkungan sekolah atau gunakan Praktikum Virtual di bawah ini.</li>
+              <li>Klik setiap organisme untuk mengetahui jenis dan perannya.</li>
+              <li>Catat hasil temuanmu ke dalam Tabel Pengamatan.</li>
+              <li>Jawab pertanyaan analisis dan tuliskan kesimpulan.</li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- Praktikum Virtual -->
+        <div class="bg-emerald-50/70 rounded-3xl p-4 border-2 border-emerald-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="font-display font-bold text-xl text-emerald-800">🌐 Praktikum Virtual Ekosistem</h3>
+            <div class="flex gap-2">
+              <button onclick="switchVirtEco('sawah')" id="veco-sawah" class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs sm:text-sm font-bold">🌾 Sawah</button>
+              <button onclick="switchVirtEco('kebun')" id="veco-kebun" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 border text-xs sm:text-sm font-bold">🥕 Kebun</button>
+              <button onclick="switchVirtEco('kolam')" id="veco-kolam" class="px-3 py-1.5 rounded-xl bg-white text-slate-700 border text-xs sm:text-sm font-bold">🐟 Kolam</button>
+            </div>
+          </div>
+          <div id="virtual-eco-stage" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 bg-white/80 rounded-2xl p-4 border border-emerald-200"></div>
+          <div id="virtual-eco-info" class="mt-3 p-3 rounded-2xl bg-yellow-50 border border-yellow-300 text-sm font-bold text-slate-800">
+            👆 Klik salah satu organisme di atas untuk melihat informasi lengkapnya!
+          </div>
+        </div>
+
+        <!-- Tabel Pengamatan Interaktif -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <h3 class="font-display font-bold text-xl text-slate-800">📊 Tabel Pengamatan</h3>
+            <button onclick="addObsRow()" class="px-4 py-2 rounded-xl bg-teal-500 hover:bg-teal-600 text-white font-bold text-sm btn-adventure">➕ Tambah Baris</button>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border-2 border-slate-200">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-teal-600 text-white">
+                <tr>
+                  <th class="p-3">Nama Organisme</th>
+                  <th class="p-3">Jenis</th>
+                  <th class="p-3">Peran</th>
+                  <th class="p-3">Hubungan Makan-Dimakan</th>
+                </tr>
+              </thead>
+              <tbody id="obs-tbody" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Pertanyaan Analisis & Kesimpulan -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <label class="font-display font-bold text-slate-800">🤔 Pertanyaan Analisis</label>
+            <p class="text-xs font-semibold text-slate-500">Organisme apa yang paling banyak ditemukan dan mengapa peran tumbuhan sangat penting?</p>
+            <textarea id="prak-analisis" rows="4" oninput="savePrakState()" placeholder="Tuliskan jawaban analisismu di sini..." class="w-full rounded-2xl border-2 border-slate-200 focus:border-teal-400 p-3 text-sm font-semibold outline-none"></textarea>
+          </div>
+          <div class="space-y-2">
+            <label class="font-display font-bold text-slate-800">💡 Kesimpulan</label>
+            <p class="text-xs font-semibold text-slate-500">Apa yang dapat kamu simpulkan dari kegiatan pengamatan ini?</p>
+            <textarea id="prak-kesimpulan" rows="4" oninput="savePrakState()" placeholder="Tuliskan kesimpulanmu di sini..." class="w-full rounded-2xl border-2 border-slate-200 focus:border-teal-400 p-3 text-sm font-semibold outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. MENU 4: GAME (3 PERMAINAN) -->
+    <section id="view-game" class="hidden view-enter">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-amber-400">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="font-display text-2xl sm:text-3xl font-bold text-amber-600">🎮 Arena Game Edukatif</h2>
+            <p class="text-sm font-semibold text-slate-500">Mainkan ketiga game dan kumpulkan bintang penghargaan!</p>
+          </div>
+          <div class="px-4 py-2 rounded-full bg-amber-100 text-amber-800 font-extrabold text-sm">
+            ⭐ Total Skor Game: <span id="game-total-score">0</span>
+          </div>
+        </div>
+
+        <!-- Tab 3 Game -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
+          <button onclick="switchGameTab(1)" id="game-tab-1" class="py-3 px-4 rounded-2xl font-display font-bold bg-amber-500 text-white shadow btn-adventure">
+            1️⃣ Susun Rantai Cepat
+          </button>
+          <button onclick="switchGameTab(2)" id="game-tab-2" class="py-3 px-4 rounded-2xl font-display font-bold bg-slate-100 text-slate-700 hover:bg-amber-100 btn-adventure">
+            2️⃣ Siapa Aku?
+          </button>
+          <button onclick="switchGameTab(3)" id="game-tab-3" class="py-3 px-4 rounded-2xl font-display font-bold bg-slate-100 text-slate-700 hover:bg-amber-100 btn-adventure">
+            3️⃣ Penjelajah Ekosistem
+          </button>
+        </div>
+
+        <div id="game-stage" class="bg-gradient-to-br from-amber-50 via-yellow-50 to-emerald-50 rounded-3xl p-5 border-2 border-amber-200 min-h-[300px]"></div>
+      </div>
+    </section>
+
+    <!-- 7. MENU 5: LKPD DIGITAL -->
+    <section id="view-lkpd" class="hidden view-enter">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-lime-400 space-y-5">
+        <div class="text-center border-b-2 border-lime-200 pb-4">
+          <span class="inline-block px-3 py-1 bg-lime-100 text-lime-800 rounded-full text-xs font-extrabold mb-1">LEMBAR KERJA PESERTA DIDIK (LKPD)</span>
+          <h2 class="font-display text-2xl sm:text-3xl font-bold text-emerald-800">LKPD PETUALANGAN RANTAI MAKANAN DAN JARING-JARING MAKANAN</h2>
+          <p class="text-xs sm:text-sm font-semibold text-slate-500">IPAS Sekolah Dasar • SDN 1 BULOK</p>
+        </div>
+
+        <!-- Identitas Siswa -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-lime-50 p-4 rounded-2xl border border-lime-200 print-break">
+          <div>
+            <label class="text-xs font-extrabold text-emerald-800">Nama Siswa</label>
+            <input id="lkpd-nama" type="text" placeholder="Ketik nama lengkapmu..." class="w-full mt-1 p-2.5 rounded-xl border-2 border-white focus:border-lime-400 outline-none font-bold text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-extrabold text-emerald-800">Kelas</label>
+            <input id="lkpd-kelas" type="text" placeholder="Contoh: V (Lima)" class="w-full mt-1 p-2.5 rounded-xl border-2 border-white focus:border-lime-400 outline-none font-bold text-sm" />
+          </div>
+        </div>
+
+        <!-- Aktivitas 1 -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 print-break">
+          <h3 class="font-display font-bold text-lg text-emerald-700">Aktivitas 1: Mengidentifikasi Produsen & Konsumen</h3>
+          <p class="text-sm font-semibold text-slate-600">Pilih peran yang tepat untuk setiap makhluk hidup di bawah ini!</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
+            <div class="flex items-center justify-between bg-white p-3 rounded-xl border">
+              <span class="font-bold">🌾 Padi</span>
+              <select id="lkpd-a1-1" class="p-1.5 rounded-lg border font-bold text-sm">
+                <option value="">-- Pilih --</option><option value="produsen">Produsen</option><option value="konsumen">Konsumen</option><option value="pengurai">Pengurai</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between bg-white p-3 rounded-xl border">
+              <span class="font-bold">🦗 Belalang</span>
+              <select id="lkpd-a1-2" class="p-1.5 rounded-lg border font-bold text-sm">
+                <option value="">-- Pilih --</option><option value="produsen">Produsen</option><option value="konsumen">Konsumen</option><option value="pengurai">Pengurai</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between bg-white p-3 rounded-xl border">
+              <span class="font-bold">🍄 Jamur</span>
+              <select id="lkpd-a1-3" class="p-1.5 rounded-lg border font-bold text-sm">
+                <option value="">-- Pilih --</option><option value="produsen">Produsen</option><option value="konsumen">Konsumen</option><option value="pengurai">Pengurai</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between bg-white p-3 rounded-xl border">
+              <span class="font-bold">🦅 Elang</span>
+              <select id="lkpd-a1-4" class="p-1.5 rounded-lg border font-bold text-sm">
+                <option value="">-- Pilih --</option><option value="produsen">Produsen</option><option value="konsumen">Konsumen</option><option value="pengurai">Pengurai</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Aktivitas 2 -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 print-break">
+          <h3 class="font-display font-bold text-lg text-emerald-700">Aktivitas 2: Menyusun Rantai Makanan</h3>
+          <p class="text-sm font-semibold text-slate-600">Tuliskan urutan rantai makanan di ekosistem sawah menggunakan tanda panah (→)!</p>
+          <input id="lkpd-a2" type="text" placeholder="Contoh: Padi → Tikus → Ular → Elang" class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-emerald-400 outline-none font-bold text-sm" />
+        </div>
+
+        <!-- Aktivitas 3 -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 print-break">
+          <h3 class="font-display font-bold text-lg text-emerald-700">Aktivitas 3: Membuat Jaring-Jaring Makanan</h3>
+          <p class="text-sm font-semibold text-slate-600">Sebutkan minimal 2 rantai makanan berbeda yang ada di sawah dan saling berhubungan!</p>
+          <textarea id="lkpd-a3" rows="3" placeholder="Rantai 1: ...&#10;Rantai 2: ..." class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-emerald-400 outline-none font-semibold text-sm"></textarea>
+        </div>
+
+        <!-- Aktivitas 4 -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 print-break">
+          <h3 class="font-display font-bold text-lg text-emerald-700">Aktivitas 4: Analisis Perubahan Populasi</h3>
+          <p class="text-sm font-semibold text-slate-600">Apa yang akan terjadi pada populasi <b>padi</b> dan <b>elang</b> jika populasi <b>ular</b> menurun drastis?</p>
+          <textarea id="lkpd-a4" rows="3" placeholder="Tuliskan analisismu di sini..." class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-emerald-400 outline-none font-semibold text-sm"></textarea>
+        </div>
+
+        <!-- Aktivitas 5 -->
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2 print-break">
+          <h3 class="font-display font-bold text-lg text-emerald-700">Aktivitas 5: Kesimpulan</h3>
+          <p class="text-sm font-semibold text-slate-600">Mengapa kita harus menjaga keseimbangan ekosistem?</p>
+          <textarea id="lkpd-a5" rows="2" placeholder="Tuliskan kesimpulanmu..." class="w-full p-3 rounded-xl border-2 border-slate-200 focus:border-emerald-400 outline-none font-semibold text-sm"></textarea>
+        </div>
+
+        <div id="lkpd-feedback" class="hidden p-4 rounded-2xl font-bold text-sm text-center"></div>
+
+        <!-- Tombol Aksi LKPD -->
+        <div class="flex flex-wrap justify-center gap-3 no-print">
+          <button onclick="checkLKPD()" class="btn-adventure px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold shadow">✅ PERIKSA JAWABAN</button>
+          <button onclick="resetLKPD()" class="btn-adventure px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-500 text-slate-900 font-display font-bold shadow">🔄 RESET</button>
+          <button onclick="window.print()" class="btn-adventure px-6 py-3 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold shadow">🖨️ CETAK LKPD</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. MENU 6: EVALUASI -->
+    <section id="view-evaluasi" class="hidden view-enter">
+      <div class="bg-white rounded-3xl p-4 sm:p-6 shadow-xl border-4 border-rose-400">
+        <!-- Layar Awal Evaluasi (Identitas) -->
+        <div id="eval-intro" class="text-center max-w-xl mx-auto py-4 space-y-4">
+          <span class="text-6xl">🏆</span>
+          <h2 class="font-display text-3xl font-bold text-rose-600">Evaluasi Akhir Pembelajaran</h2>
+          <p class="text-sm sm:text-base font-semibold text-slate-600">
+            Terdiri dari <b>10 Pilihan Ganda</b>, <b>5 Benar/Salah</b>, <b>5 Menjodohkan</b>, dan <b>3 Soal Uraian</b>.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left bg-rose-50 p-4 rounded-2xl border border-rose-200">
+            <div>
+              <label class="text-xs font-extrabold text-rose-700">Nama Lengkap</label>
+              <input id="eval-nama" type="text" placeholder="Masukkan namamu..." class="w-full mt-1 p-2.5 rounded-xl border-2 border-white outline-none font-bold text-sm" />
+            </div>
+            <div>
+              <label class="text-xs font-extrabold text-rose-700">Kelas</label>
+              <input id="eval-kelas" type="text" placeholder="Contoh: V A" class="w-full mt-1 p-2.5 rounded-xl border-2 border-white outline-none font-bold text-sm" />
+            </div>
+          </div>
+          <button onclick="startEval()" class="btn-adventure px-8 py-3.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white font-display font-bold text-lg shadow-lg">
+            🚀 Mulai Evaluasi
+          </button>
+        </div>
+
+        <!-- Area Soal (1 soal per halaman) -->
+        <div id="eval-quiz" class="hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-rose-100">
+            <span id="eval-type-badge" class="px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-extrabold text-xs">Pilihan Ganda</span>
+            <span id="eval-num" class="font-display font-bold text-slate-700">Soal 1 / 23</span>
+          </div>
+          <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+            <div id="eval-progress" class="h-full bg-gradient-to-r from-rose-400 to-amber-400 bar-fill" style="width: 5%"></div>
+          </div>
+
+          <div id="eval-question-box" class="bg-rose-50/60 p-5 rounded-3xl border-2 border-rose-200 min-h-[220px]"></div>
+
+          <div class="flex items-center justify-between gap-3 pt-2">
+            <button id="eval-prev" onclick="moveEval(-1)" class="btn-adventure px-5 py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-display font-bold">⬅️ Sebelumnya</button>
+            <button id="eval-next" onclick="moveEval(1)" class="btn-adventure px-5 py-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-display font-bold shadow">Berikutnya ➡️</button>
+            <button id="eval-finish" onclick="finishEval()" class="hidden btn-adventure px-6 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold shadow">🏁 Selesai & Lihat Hasil</button>
+          </div>
+        </div>
+
+        <!-- Hasil Evaluasi -->
+        <div id="eval-result" class="hidden space-y-5"></div>
+      </div>
+    </section>
+
+    <!-- 9. MENU 7: PENGEMBANG -->
+    <section id="view-pengembang" class="hidden view-enter">
+      <div class="max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-indigo-400 text-center space-y-5">
+        <div class="w-28 h-28 mx-auto rounded-full bg-gradient-to-br from-indigo-500 to-sky-400 flex items-center justify-center text-6xl shadow-lg border-4 border-white">
+          👨‍🏫
+        </div>
+        <div>
+          <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 font-extrabold text-xs uppercase tracking-wider">Profil Pengembang</span>
+          <h2 class="font-display text-3xl font-bold text-slate-800 mt-2">Galam Pratama Putra, S.Pd.</h2>
+          <p class="font-bold text-indigo-600">Guru Sekolah Dasar • SDN 1 BULOK</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left bg-indigo-50 p-4 rounded-2xl border border-indigo-100 text-sm font-bold text-slate-700">
+          <div><span class="text-slate-400 block text-xs">Mata Pelajaran</span>IPAS (Sekolah Dasar)</div>
+          <div><span class="text-slate-400 block text-xs">Nama Media</span>ECO ADVENTURE</div>
+          <div class="sm:col-span-2"><span class="text-slate-400 block text-xs">Materi Pembelajaran</span>Rantai Makanan dan Jaring-Jaring Makanan</div>
+        </div>
+
+        <blockquote class="bg-gradient-to-r from-emerald-50 to-sky-50 p-5 rounded-2xl border-l-4 border-emerald-500 text-slate-700 font-semibold italic text-sm sm:text-base">
+          "Media pembelajaran ini dikembangkan untuk membantu peserta didik memahami hubungan antarmakhluk hidup dalam ekosistem melalui pengalaman belajar yang interaktif, menyenangkan, dan bermakna."
+        </blockquote>
+      </div>
+    </section>
+
+    <!-- 10. MENU 8: PENGATURAN AUDIO -->
+    <section id="view-pengaturan" class="hidden view-enter">
+      <div class="max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-slate-400 space-y-6">
+        <div class="text-center">
+          <span class="text-5xl">🔊</span>
+          <h2 class="font-display text-3xl font-bold text-slate-800 mt-2">Pengaturan Audio</h2>
+          <p class="text-sm font-semibold text-slate-500">Sesuaikan musik latar, narasi suara, dan efek suara aplikasi.</p>
+        </div>
+
+        <div class="space-y-4">
+          <div class="flex items-center justify-between bg-slate-50 p-4 rounded-2xl border">
+            <div>
+              <h4 class="font-bold text-slate-800">🎵 Musik Latar</h4>
+              <p class="text-xs font-semibold text-slate-500">Melodi alam lembut selama belajar</p>
+            </div>
+            <button id="toggle-bgm" onclick="toggleBgm()" class="px-5 py-2.5 rounded-full font-display font-bold bg-slate-300 text-slate-800 btn-adventure">OFF</button>
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-50 p-4 rounded-2xl border">
+            <div>
+              <h4 class="font-bold text-slate-800">🗣️ Narasi Suara (Bahasa Indonesia)</h4>
+              <p class="text-xs font-semibold text-slate-500">Membacakan penjelasan di menu Materi</p>
+            </div>
+            <button id="toggle-narasi" onclick="toggleNarasi()" class="px-5 py-2.5 rounded-full font-display font-bold bg-emerald-500 text-white btn-adventure">ON</button>
+          </div>
+
+          <div class="bg-slate-50 p-4 rounded-2xl border space-y-2">
+            <div class="flex justify-between font-bold text-slate-800 text-sm">
+              <span>🎚️ Volume Audio</span>
+              <span id="vol-label">70%</span>
+            </div>
+            <input id="vol-slider" type="range" min="0" max="100" value="70" oninput="setVolume(this.value)" class="w-full accent-emerald-500 cursor-pointer" />
+          </div>
+
+          <div class="bg-sky-50 p-4 rounded-2xl border border-sky-200">
+            <h4 class="font-bold text-sky-800 mb-3 text-sm">🔔 Uji Efek Suara</h4>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button onclick="sfx('click')" class="py-2 rounded-xl bg-white border font-bold text-xs hover:bg-sky-100">Klik</button>
+              <button onclick="sfx('correct')" class="py-2 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs hover:bg-emerald-200">Benar</button>
+              <button onclick="sfx('wrong')" class="py-2 rounded-xl bg-rose-100 text-rose-800 font-bold text-xs hover:bg-rose-200">Salah</button>
+              <button onclick="sfx('win')" class="py-2 rounded-xl bg-amber-100 text-amber-800 font-bold text-xs hover:bg-amber-200">Menang</button>
+            </div>
+          </div>
+
+          <button onclick="resetAllProgress()" class="w-full py-3 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold border border-rose-200 btn-adventure text-sm">
+            🗑️ Reset Semua Progres Belajar
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    /* =====================================================
+       STATE GLOBAL & LOCAL STORAGE
+    ===================================================== */
+    const appState = {
+      currentView: 'cover',
+      volume: 0.7,
+      bgmOn: false,
+      narasiOn: true,
+      materiIndex: 0,
+      materiVisited: [0],
+      simDone: { chain: false, web: false, impact: false },
+      gameScore: { g1: 0, g2: 0, g3: 0 },
+      obsRows: [
+        { nama: 'Rumput', jenis: 'Tumbuhan', peran: 'Produsen', hub: 'Dimakan belalang' },
+        { nama: 'Belalang', jenis: 'Hewan', peran: 'Konsumen I', hub: 'Memakan rumput, dimakan katak' }
+      ],
+      evalIndex: 0,
+      evalAnswers: {}
+    };
+
+    try {
+      const saved = localStorage.getItem('eco_adventure_state_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.assign(appState, parsed);
+      }
+    } catch (e) {}
+
+    function persistState() {
+      try {
+        localStorage.setItem('eco_adventure_state_v1', JSON.stringify(appState));
+      } catch (e) {}
+      updateProgressUI();
+    }
+
+    /* =====================================================
+       SISTEM AUDIO (Web Audio API & SpeechSynthesis id-ID)
+    ===================================================== */
+    let audioCtx = null;
+    let bgmTimer = null;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) audioCtx = new Ctx();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playTone(freq, duration = 0.14, type = 'sine', gainVal = 0.18, delay = 0) {
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal * appState.volume, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    function sfx(kind) {
+      if (kind === 'click') {
+        playTone(580, 0.07, 'triangle', 0.15);
+      } else if (kind === 'correct') {
+        playTone(523, 0.12, 'triangle', 0.2, 0);
+        playTone(659, 0.12, 'triangle', 0.2, 0.1);
+        playTone(784, 0.2, 'triangle', 0.22, 0.2);
+      } else if (kind === 'wrong') {
+        playTone(260, 0.18, 'sawtooth', 0.12, 0);
+        playTone(195, 0.25, 'sawtooth', 0.12, 0.14);
+      } else if (kind === 'win') {
+        [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.22, i * 0.11));
+      }
+    }
+
+    function startBgmLoop() {
+      stopBgmLoop();
+      const melody = [392, 440, 523, 440, 392, 330, 349, 392];
+      let i = 0;
+      bgmTimer = setInterval(() => {
+        if (!appState.bgmOn) return;
+        playTone(melody[i % melody.length], 0.45, 'sine', 0.045);
+        i++;
+      }, 680);
+    }
+
+    function stopBgmLoop() {
+      if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+    }
+
+    function toggleBgm() {
+      appState.bgmOn = !appState.bgmOn;
+      if (appState.bgmOn) { ensureAudioCtx(); startBgmLoop(); sfx('click'); }
+      else { stopBgmLoop(); }
+      syncAudioButtons();
+      persistState();
+    }
+
+    function toggleBgmQuick() { toggleBgm(); }
+
+    function toggleNarasi() {
+      appState.narasiOn = !appState.narasiOn;
+      if (!appState.narasiOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+      sfx('click');
+      syncAudioButtons();
+      persistState();
+    }
+
+    function setVolume(val) {
+      appState.volume = Number(val) / 100;
+      document.getElementById('vol-label').textContent = val + '%';
+      persistState();
+    }
+
+    function syncAudioButtons() {
+      const btn = document.getElementById('toggle-bgm');
+      const quick = document.getElementById('btn-quick-bgm');
+      const nar = document.getElementById('toggle-narasi');
+      if (btn) {
+        btn.textContent = appState.bgmOn ? 'ON' : 'OFF';
+        btn.className = appState.bgmOn
+          ? 'px-5 py-2.5 rounded-full font-display font-bold bg-emerald-500 text-white btn-adventure'
+          : 'px-5 py-2.5 rounded-full font-display font-bold bg-slate-300 text-slate-800 btn-adventure';
+      }
+      if (quick) quick.textContent = appState.bgmOn ? '🔊' : '🔇';
+      if (nar) {
+        nar.textContent = appState.narasiOn ? 'ON' : 'OFF';
+        nar.className = appState.narasiOn
+          ? 'px-5 py-2.5 rounded-full font-display font-bold bg-emerald-500 text-white btn-adventure'
+          : 'px-5 py-2.5 rounded-full font-display font-bold bg-slate-300 text-slate-800 btn-adventure';
+      }
+    }
+
+    function speakText(text) {
+      if (!appState.narasiOn) {
+        showToast('Narasi sedang OFF. Aktifkan di menu Pengaturan.', 'warning');
+        return;
+      }
+      if (!('speechSynthesis' in window)) {
+        showToast('Browser tidak mendukung suara otomatis.', 'warning');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'id-ID';
+      u.rate = 0.95;
+      u.volume = appState.volume;
+      window.speechSynthesis.speak(u);
+      showToast('🔊 Membacakan narasi...', 'info');
+    }
+
+    /* =====================================================
+       NAVIGASI, LOADING & TOAST
+    ===================================================== */
+    const viewTitles = {
+      menu: 'Menu Utama',
+      materi: 'Materi Pembelajaran',
+      simulasi: 'Simulasi Interaktif',
+      praktikum: 'Praktikum Virtual',
+      game: 'Arena Game Edukatif',
+      lkpd: 'LKPD Digital',
+      evaluasi: 'Evaluasi Akhir',
+      pengembang: 'Profil Pengembang',
+      pengaturan: 'Pengaturan Audio'
+    };
+
+    function navigate(view) {
+      sfx('click');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      const target = document.getElementById('view-' + view);
+      if (target) {
+        target.classList.remove('hidden');
+        target.classList.remove('view-enter');
+        void target.offsetWidth;
+        target.classList.add('view-enter');
+      }
+      appState.currentView = view;
+      const header = document.getElementById('app-header');
+      if (view === 'cover') header.classList.add('hidden');
+      else {
+        header.classList.remove('hidden');
+        document.getElementById('header-subtitle').textContent = viewTitles[view] || 'Eco Adventure';
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      updateProgressUI();
+    }
+
+    function startAdventure() {
+      ensureAudioCtx();
+      sfx('win');
+      navigate('menu');
+      showToast('Selamat datang di Eco Adventure! 🌿', 'success');
+    }
+
+    function toggleHelp(show) {
+      sfx('click');
+      const modal = document.getElementById('help-modal');
+      modal.classList.toggle('hidden', !show);
+      modal.classList.toggle('flex', show);
+    }
+
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-400 text-slate-900',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-sky-600 text-white'
+      };
+      el.className = `px-4 py-3 rounded-2xl shadow-lg font-bold text-sm pointer-events-auto view-enter ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    function updateProgressUI() {
+      const materiPct = (appState.materiVisited.length / materiData.length) * 40;
+      const simCount = Object.values(appState.simDone).filter(Boolean).length;
+      const simPct = (simCount / 3) * 30;
+      const gameCount = [appState.gameScore.g1 > 0, appState.gameScore.g2 > 0, appState.gameScore.g3 > 0].filter(Boolean).length;
+      const gamePct = (gameCount / 3) * 30;
+      const total = Math.min(100, Math.round(materiPct + simPct + gamePct));
+
+      ['header-progress-bar', 'menu-progress-bar'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.style.width = total + '%';
+      });
+      const ht = document.getElementById('header-progress-text');
+      const mp = document.getElementById('menu-progress-pct');
+      if (ht) ht.textContent = total + '%';
+      if (mp) mp.textContent = total + '%';
+      const bm = document.getElementById('badge-materi');
+      if (bm) bm.textContent = `${appState.materiVisited.length}/11 Dibaca`;
+      const gts = document.getElementById('game-total-score');
+      if (gts) gts.textContent = appState.gameScore.g1 + appState.gameScore.g2 + appState.gameScore.g3;
+    }
+
+    function resetAllProgress() {
+      localStorage.removeItem('eco_adventure_state_v1');
+      appState.materiVisited = [0];
+      appState.simDone = { chain: false, web: false, impact: false };
+      appState.gameScore = { g1: 0, g2: 0, g3: 0 };
+      appState.evalAnswers = {};
+      updateProgressUI();
+      showToast('Semua progres belajar telah direset.', 'info');
+    }
+
+    /* =====================================================
+       MENU 1: DATA & RENDER 11 SUBMATERI
+    ===================================================== */
+    const materiData = [
+      {
+        title: 'Pengertian Rantai Makanan',
+        icon: '🔗',
+        desc: 'Rantai makanan adalah proses perpindahan energi makanan dari satu makhluk hidup ke makhluk hidup lainnya melalui peristiwa makan dan dimakan secara berurutan.',
+        example: 'Contoh di padang rumput: Rumput dimakan belalang, belalang dimakan katak, katak dimakan ular, dan ular dimakan elang.',
+        diagram: ['🌿 Rumput', '🦗 Belalang', '🐸 Katak', '🐍 Ular', '🦅 Elang'],
+        quiz: { q: 'Arah panah (→) pada rantai makanan menunjukkan?', opts: ['Arah lari hewan', 'Perpindahan energi dari yang dimakan ke pemakan', 'Ukuran tubuh makhluk hidup'], ans: 1 }
+      },
+      {
+        title: 'Pengertian Jaring-Jaring Makanan',
+        icon: '🕸️',
+        desc: 'Jaring-jaring makanan adalah gabungan dari beberapa rantai makanan yang saling berhubungan dan tumpang tindih di dalam suatu ekosistem.',
+        example: 'Di sawah, padi bisa dimakan oleh tikus dan juga belalang. Tikus dan katak sama-sama bisa dimakan oleh ular.',
+        diagram: ['🌾 Padi', '🐀 Tikus / 🦗 Belalang', '🐍 Ular', '🦅 Elang'],
+        quiz: { q: 'Kumpulan beberapa rantai makanan yang saling berhubungan disebut?', opts: ['Ekosistem', 'Jaring-jaring makanan', 'Populasi'], ans: 1 }
+      },
+      {
+        title: 'Pengertian Produsen',
+        icon: '🌿',
+        desc: 'Produsen adalah makhluk hidup yang dapat membuat makanannya sendiri melalui proses fotosintesis dengan bantuan cahaya matahari, air, dan karbon dioksida. Semua tumbuhan hijau adalah produsen.',
+        example: 'Padi, rumput, pohon mangga, dan fitoplankton di laut adalah contoh produsen.',
+        diagram: ['☀️ Matahari', '🌿 Tumbuhan Hijau (Produsen)', '🍎 Menghasilkan Makanan'],
+        quiz: { q: 'Manakah yang berperan sebagai produsen di ekosistem sawah?', opts: ['Katak', 'Padi', 'Belalang'], ans: 1 }
+      },
+      {
+        title: 'Konsumen Tingkat I',
+        icon: '🦗',
+        desc: 'Konsumen tingkat I adalah hewan yang memakan tumbuhan secara langsung (produsen). Konsumen tingkat I umumnya merupakan hewan herbivora atau omnivora.',
+        example: 'Belalang, kelinci, ulat, dan tikus yang memakan padi adalah konsumen tingkat I.',
+        diagram: ['🌿 Rumput (Produsen)', '🐇 Kelinci (Konsumen I)'],
+        quiz: { q: 'Hewan yang memakan tumbuhan secara langsung disebut?', opts: ['Produsen', 'Konsumen tingkat I', 'Pengurai'], ans: 1 }
+      },
+      {
+        title: 'Konsumen Tingkat II',
+        icon: '🐸',
+        desc: 'Konsumen tingkat II adalah hewan yang memakan konsumen tingkat I. Mereka biasanya hewan karnivora (pemakan daging) atau omnivora.',
+        example: 'Katak yang memakan belalang di sawah adalah contoh konsumen tingkat II.',
+        diagram: ['🦗 Belalang (Konsumen I)', '🐸 Katak (Konsumen II)'],
+        quiz: { q: 'Dalam rantai Rumput → Belalang → Katak, katak berperan sebagai?', opts: ['Konsumen I', 'Konsumen II', 'Produsen'], ans: 1 }
+      },
+      {
+        title: 'Konsumen Tingkat III',
+        icon: '🐍',
+        desc: 'Konsumen tingkat III adalah hewan yang memakan konsumen tingkat II. Jika tidak ada hewan lain yang memangsanya, hewan di urutan paling akhir disebut konsumen puncak.',
+        example: 'Ular yang memakan katak adalah konsumen tingkat III, dan elang yang memakan ular adalah konsumen puncak.',
+        diagram: ['🐸 Katak (K. II)', '🐍 Ular (K. III)', '🦅 Elang (Puncak)'],
+        quiz: { q: 'Hewan pemakan konsumen tingkat II adalah?', opts: ['Konsumen tingkat III', 'Produsen', 'Dekomposer'], ans: 0 }
+      },
+      {
+        title: 'Pengurai (Dekomposer)',
+        icon: '🍄',
+        desc: 'Pengurai atau dekomposer adalah makhluk hidup yang menguraikan sisa-sisa tubuh makhluk hidup yang telah mati menjadi zat hara (pupuk alami) yang menyuburkan tanah.',
+        example: 'Jamur, bakteri tanah, dan cacing tanah adalah contoh pengurai yang sangat bermanfaat.',
+        diagram: ['🦅 Bangkai Hewan', '🍄 Jamur & Bakteri', '🌱 Tanah Subur'],
+        quiz: { q: 'Contoh makhluk hidup yang berperan sebagai pengurai adalah?', opts: ['Elang', 'Jamur dan bakteri', 'Kelinci'], ans: 1 }
+      },
+      {
+        title: 'Peran Matahari',
+        icon: '☀️',
+        desc: 'Matahari adalah sumber energi utama bagi kehidupan di bumi. Tumbuhan menggunakan cahaya matahari untuk berfotosintesis menghasilkan makanan yang menjadi sumber energi semua makhluk hidup.',
+        example: 'Tanpa cahaya matahari, tumbuhan tidak dapat membuat makanan sehingga seluruh rantai makanan akan terganggu.',
+        diagram: ['☀️ Cahaya Matahari', '🌿 Fotosintesis Tumbuhan', '🦁 Energi Hewan'],
+        quiz: { q: 'Sumber energi utama pada rantai makanan berasal dari?', opts: ['Bulan', 'Matahari', 'Angin'], ans: 1 }
+      },
+      {
+        title: 'Proses Perpindahan Energi',
+        icon: '⚡',
+        desc: 'Energi berpindah dari matahari ke tumbuhan, lalu ke konsumen tingkat I, konsumen tingkat II, hingga konsumen puncak. Tanda panah (→) selalu mengarah dari yang dimakan menuju pemakannya.',
+        example: 'Pada Rumput → Belalang → Katak, energi dari rumput berpindah ke belalang, lalu ke katak.',
+        diagram: ['☀️ Energi', '🌿 Rumput', '🦗 Belalang', '🐸 Katak'],
+        quiz: { q: 'Tanda panah pada Rumput → Belalang berarti?', opts: ['Rumput memakan belalang', 'Energi berpindah dari rumput ke belalang', 'Belalang lebih kecil'], ans: 1 }
+      },
+      {
+        title: 'Keseimbangan Ekosistem',
+        icon: '⚖️',
+        desc: 'Jika jumlah salah satu makhluk hidup berkurang atau bertambah terlalu banyak, keseimbangan ekosistem akan terganggu. Semua makhluk hidup saling bergantung satu sama lain.',
+        example: 'Jika ular sawah diburu habis, populasi tikus akan meledak dan merusak panen padi petani.',
+        diagram: ['🐍 Ular Berkurang', '🐀 Tikus Meningkat', '🌾 Padi Habis'],
+        quiz: { q: 'Jika ular di sawah punah, apa yang terjadi pada populasi tikus?', opts: ['Menurun drastis', 'Meningkat pesat', 'Tidak berubah'], ans: 1 }
+      },
+      {
+        title: 'Perbedaan Rantai & Jaring Makanan',
+        icon: '🔍',
+        desc: 'Rantai makanan hanya menunjukkan SATU alur makan dan dimakan yang lurus. Sedangkan jaring-jaring makanan menunjukkan BANYAK alur yang saling berhubungan dan lebih kompleks.',
+        example: 'Rantai makanan: Padi → Tikus → Ular. Jaring makanan: Padi dimakan tikus dan belalang, lalu keduanya dimakan katak/ular.',
+        diagram: ['Rantai = 1 Jalur Lurus', 'VS', 'Jaring = Banyak Jalur'],
+        quiz: { q: 'Manakah yang memiliki alur lebih kompleks?', opts: ['Rantai makanan', 'Jaring-jaring makanan', 'Keduanya sama'], ans: 1 }
+      }
+    ];
+
+    function renderMateri() {
+      const idx = appState.materiIndex;
+      if (!appState.materiVisited.includes(idx)) {
+        appState.materiVisited.push(idx);
+        persistState();
+      }
+      const m = materiData[idx];
+      document.getElementById('materi-counter').textContent = `${idx + 1} / ${materiData.length}`;
+
+      // Render tabs
+      document.getElementById('materi-tabs').innerHTML = materiData.map((item, i) => `
+        <button onclick="goMateri(${i})" class="shrink-0 px-3 py-1.5 rounded-xl font-bold text-xs transition ${i === idx ? 'bg-emerald-500 text-white shadow' : appState.materiVisited.includes(i) ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}">
+          ${i + 1}. ${item.icon}
+        </button>
+      `).join('');
+
+      // Render diagram panah
+      const diagHtml = m.diagram.map((step, i) => `
+        <div class="px-3.5 py-2 rounded-2xl bg-white border-2 border-emerald-300 shadow-sm font-bold text-xs sm:text-sm text-slate-800 float-slow" style="animation-delay:${i * 0.2}s">${step}</div>
+        ${i < m.diagram.length - 1 ? '<span class="text-xl font-black text-emerald-600">→</span>' : ''}
+      `).join('');
+
+      document.getElementById('materi-content').innerHTML = `
+        <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <span class="text-5xl bg-white p-3 rounded-2xl shadow-sm border border-emerald-200">${m.icon}</span>
+            <div>
+              <span class="text-xs font-extrabold uppercase text-emerald-700">Submateri ${idx + 1}</span>
+              <h3 class="font-display text-2xl sm:text-3xl font-bold text-slate-800">${m.title}</h3>
+            </div>
+          </div>
+          <button onclick="speakText('${m.title}. ${m.desc} ${m.example}')" class="btn-adventure px-4 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-sm shadow flex items-center gap-2">
+            🔊 Dengarkan Narasi
+          </button>
+        </div>
+
+        <p class="text-base sm:text-lg font-semibold text-slate-700 leading-relaxed bg-white/80 p-4 rounded-2xl border border-white">${m.desc}</p>
+
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 p-4 bg-white/60 rounded-2xl border border-emerald-200">
+          ${diagHtml}
+        </div>
+
+        <div class="mt-4 p-3.5 rounded-2xl bg-amber-100/80 border border-amber-300 text-amber-950 font-semibold text-sm">
+          <b>🌟 Contoh Nyata:</b> ${m.example}
+        </div>
+
+        <div class="mt-5 p-4 rounded-2xl bg-white border-2 border-sky-200">
+          <div class="font-display font-bold text-sky-700 mb-2">❓ Kuis Singkat Submateri ${idx + 1}</div>
+          <p class="text-sm font-bold text-slate-800 mb-3">${m.quiz.q}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            ${m.quiz.opts.map((opt, oi) => `
+              <button onclick="answerMateriQuiz(${idx}, ${oi})" class="text-left p-3 rounded-xl border-2 border-slate-200 hover:border-sky-400 hover:bg-sky-50 font-bold text-sm transition">${opt}</button>
+            `).join('')}
+          </div>
+          <div id="materi-quiz-fb" class="hidden mt-3 p-2.5 rounded-xl font-bold text-sm text-center"></div>
+        </div>
+      `;
+
+      document.getElementById('btn-materi-prev').disabled = idx === 0;
+      document.getElementById('btn-materi-next').disabled = idx === materiData.length - 1;
+      document.getElementById('btn-materi-prev').classList.toggle('opacity-50', idx === 0);
+      document.getElementById('btn-materi-next').classList.toggle('opacity-50', idx === materiData.length - 1);
+    }
+
+    function goMateri(i) { sfx('click'); appState.materiIndex = i; renderMateri(); }
+    function changeMateri(delta) {
+      const next = appState.materiIndex + delta;
+      if (next >= 0 && next < materiData.length) { sfx('click'); appState.materiIndex = next; renderMateri(); }
+    }
+    function answerMateriQuiz(mIdx, choice) {
+      const fb = document.getElementById('materi-quiz-fb');
+      const ok = choice === materiData[mIdx].quiz.ans;
+      fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+      if (ok) {
+        sfx('correct');
+        fb.classList.add('bg-emerald-100', 'text-emerald-800');
+        fb.textContent = '🎉 Hebat! Jawabanmu benar sekali!';
+      } else {
+        sfx('wrong');
+        fb.classList.add('bg-rose-100', 'text-rose-800');
+        fb.textContent = '😅 Kurang tepat, coba baca kembali penjelasannya ya!';
+      }
+    }
+
+    /* =====================================================
+       MENU 2: SIMULASI INTERAKTIF
+    ===================================================== */
+    function switchSimTab(tab) {
+      sfx('click');
+      [1, 2, 3].forEach(i => {
+        document.getElementById('sim-panel-' + i).classList.toggle('hidden', i !== tab);
+        document.getElementById('sim-tab-' + i).className = i === tab
+          ? 'py-3 px-4 rounded-2xl font-display font-bold text-sm sm:text-base bg-sky-500 text-white shadow btn-adventure'
+          : 'py-3 px-4 rounded-2xl font-display font-bold text-sm sm:text-base bg-slate-100 text-slate-700 hover:bg-sky-100 btn-adventure';
+      });
+      if (tab === 2) renderWebSim();
+      if (tab === 3) runImpactSim(0);
+    }
+
+    // Simulasi 1: Susun Rantai Makanan
+    const chainCases = [
+      { name: 'Padang Rumput', order: ['🌿 Rumput', '🦗 Belalang', '🐸 Katak', '🐍 Ular', '🦅 Elang'] },
+      { name: 'Sawah', order: ['🌾 Padi', '🐀 Tikus', '🐍 Ular', '🦅 Elang'] },
+      { name: 'Perairan', order: ['🦠 Fitoplankton', '🦐 Zooplankton', '🐟 Ikan Kecil', '🦈 Ikan Besar'] }
+    ];
+    let curChainIdx = 0;
+    let curChainPicked = [];
+    let curChainPool = [];
+
+    function loadChainSim(idx) {
+      sfx('click');
+      curChainIdx = idx;
+      [0, 1, 2].forEach(i => {
+        document.getElementById('chain-case-' + i).className = i === idx
+          ? 'px-3 py-1.5 rounded-xl bg-sky-500 text-white text-xs sm:text-sm font-bold'
+          : 'px-3 py-1.5 rounded-xl bg-white text-slate-700 text-xs sm:text-sm font-bold border';
+      });
+      resetChainSim();
+    }
+
+    function resetChainSim() {
+      curChainPicked = [];
+      curChainPool = [...chainCases[curChainIdx].order].sort(() => Math.random() - 0.5);
+      document.getElementById('sim1-feedback').classList.add('hidden');
+      renderChainSim();
+    }
+
+    function renderChainSim() {
+      const targetLen = chainCases[curChainIdx].order.length;
+      let slotsHtml = '';
+      for (let i = 0; i < targetLen; i++) {
+        const item = curChainPicked[i];
+        slotsHtml += `
+          <div onclick="${item ? `removeChainItem(${i})` : ''}" class="${item ? 'bg-white border-emerald-500 cursor-pointer hover:bg-rose-50' : 'bg-white/50 border-slate-300 border-dashed'} border-2 rounded-2xl px-3 py-3 min-w-[115px] text-center font-bold text-xs sm:text-sm">
+            ${item ? item : `<span class="text-slate-400">Urutan ${i + 1}</span>`}
+          </div>
+          ${i < targetLen - 1 ? '<span class="text-xl font-black text-emerald-600">→</span>' : ''}
+        `;
+      }
+      document.getElementById('sim1-slots').innerHTML = slotsHtml;
+
+      document.getElementById('sim1-pool').innerHTML = curChainPool.map((item, i) => `
+        <button onclick="pickChainItem(${i})" class="btn-adventure px-4 py-2.5 rounded-2xl bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 font-bold text-sm text-slate-800">${item}</button>
+      `).join('') || '<span class="text-sm font-bold text-emerald-700">Semua organisme sudah dipindahkan! Klik Periksa Urutan.</span>';
+    }
+
+    function pickChainItem(i) {
+      sfx('click');
+      curChainPicked.push(curChainPool.splice(i, 1)[0]);
+      renderChainSim();
+    }
+    function removeChainItem(i) {
+      sfx('click');
+      curChainPool.push(curChainPicked.splice(i, 1)[0]);
+      renderChainSim();
+    }
+    function checkChainSim() {
+      const correct = chainCases[curChainIdx].order;
+      const fb = document.getElementById('sim1-feedback');
+      fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-rose-100', 'text-rose-800');
+      if (curChainPicked.length < correct.length) {
+        sfx('wrong');
+        fb.classList.add('bg-rose-100', 'text-rose-800');
+        fb.textContent = '⚠️ Lengkapi semua urutan rantai makanan terlebih dahulu!';
+        return;
+      }
+      const isRight = curChainPicked.every((val, i) => val === correct[i]);
+      if (isRight) {
+        sfx('win');
+        appState.simDone.chain = true;
+        persistState();
+        fb.classList.add('bg-emerald-100', 'text-emerald-800');
+        fb.textContent = '🎉 Luar biasa! Urutan rantai makananmu benar secara ilmiah!';
+      } else {
+        sfx('wrong');
+        fb.classList.add('bg-rose-100', 'text-rose-800');
+        fb.textContent = '❌ Urutan belum tepat. Ingat: mulai dari Produsen (tumbuhan) menuju pemakannya ya!';
+      }
+    }
+
+    // Simulasi 2: Jaring-Jaring Makanan Sawah (SVG)
+    const webNodes = [
+      { id: 'padi', label: '🌾 Padi', x: 90, y: 190 },
+      { id: 'belalang', label: '🦗 Belalang', x: 240, y: 90 },
+      { id: 'tikus', label: '🐀 Tikus', x: 240, y: 290 },
+      { id: 'katak', label: '🐸 Katak', x: 390, y: 90 },
+      { id: 'ular', label: '🐍 Ular', x: 390, y: 270 },
+      { id: 'elang', label: '🦅 Elang', x: 520, y: 180 }
+    ];
+    const validWebEdges = [
+      ['padi', 'belalang'], ['padi', 'tikus'],
+      ['belalang', 'katak'], ['katak', 'ular'],
+      ['tikus', 'ular'], ['ular', 'elang'], ['tikus', 'elang']
+    ];
+    let webEdges = [];
+    let webSelected = null;
+
+    function renderWebSim() {
+      const svg = document.getElementById('web-svg');
+      const defs = `<defs><marker id="arrowhead" markerWidth="10" markerHeight="7" refX="28" refY="3.5" orient="auto"><polygon points="0 0, 10 3.5, 0 7" fill="#059669" /></marker></defs>`;
+      const lines = webEdges.map(([from, to]) => {
+        const a = webNodes.find(n => n.id === from);
+        const b = webNodes.find(n => n.id === to);
+        return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#059669" stroke-width="4" marker-end="url(#arrowhead)" />`;
+      }).join('');
+
+      const nodes = webNodes.map(n => {
+        const sel = webSelected === n.id;
+        return `
+          <g onclick="clickWebNode('${n.id}')" style="cursor:pointer;">
+            <rect x="${n.x - 54}" y="${n.y - 24}" width="108" height="48" rx="18" fill="${sel ? '#fde047' : '#ffffff'}" stroke="${sel ? '#d97706' : '#0ea5e9'}" stroke-width="3" />
+            <text x="${n.x}" y="${n.y + 6}" text-anchor="middle" font-size="14" font-weight="800" fill="#1e293b">${n.label}</text>
+          </g>
+        `;
+      }).join('');
+
+      svg.innerHTML = defs + lines + nodes;
+      document.getElementById('web-count').textContent = webEdges.length;
+      document.getElementById('web-list').innerHTML = webEdges.length
+        ? webEdges.map(([f, t]) => `<li class="bg-emerald-50 px-2.5 py-1.5 rounded-lg border border-emerald-200">${f.toUpperCase()} → ${t.toUpperCase()}</li>`).join('')
+        : '<li class="text-slate-400 italic">Belum ada panah dibuat.</li>';
+    }
+
+    function clickWebNode(id) {
+      if (!webSelected) {
+        sfx('click');
+        webSelected = id;
+        renderWebSim();
+        return;
+      }
+      if (webSelected === id) { webSelected = null; renderWebSim(); return; }
+
+      const exists = webEdges.some(([f, t]) => f === webSelected && t === id);
+      const isValid = validWebEdges.some(([f, t]) => f === webSelected && t === id);
+      if (exists) {
+        showToast('Hubungan tersebut sudah dibuat!', 'info');
+      } else if (isValid) {
+        sfx('correct');
+        webEdges.push([webSelected, id]);
+        showToast(`Benar! Energi berpindah dari ${webSelected} ke ${id}.`, 'success');
+        if (webEdges.length >= 4) { appState.simDone.web = true; persistState(); }
+      } else {
+        sfx('wrong');
+        showToast('Kurang tepat secara ilmiah. Coba perhatikan siapa memakan siapa!', 'error');
+      }
+      webSelected = null;
+      renderWebSim();
+    }
+    function resetWebSim() { sfx('click'); webEdges = []; webSelected = null; renderWebSim(); }
+    function autoCompleteWebSim() { sfx('win'); webEdges = [...validWebEdges]; appState.simDone.web = true; persistState(); renderWebSim(); }
+
+    // Simulasi 3: Dampak Perubahan Populasi
+    const impactScenarios = [
+      {
+        title: 'Jika Jumlah Belalang Berkurang Drastis 🦗⬇️',
+        bars: [
+          { label: 'Rumput', val: 92, color: 'bg-emerald-500' },
+          { label: 'Belalang', val: 18, color: 'bg-rose-500' },
+          { label: 'Katak', val: 30, color: 'bg-amber-400' },
+          { label: 'Ular', val: 45, color: 'bg-orange-400' },
+          { label: 'Elang', val: 55, color: 'bg-sky-500' }
+        ],
+        desc: 'Karena pemakan rumput (belalang) berkurang, populasi <b>rumput meningkat</b>. Namun, <b>katak kekurangan makanan</b> sehingga populasinya ikut menurun.'
+      },
+      {
+        title: 'Jika Jumlah Ular Meningkat Pesat 🐍⬆️',
+        bars: [
+          { label: 'Rumput', val: 85, color: 'bg-emerald-500' },
+          { label: 'Belalang', val: 70, color: 'bg-lime-500' },
+          { label: 'Katak', val: 25, color: 'bg-rose-500' },
+          { label: 'Ular', val: 95, color: 'bg-orange-500' },
+          { label: 'Elang', val: 85, color: 'bg-sky-500' }
+        ],
+        desc: 'Banyaknya ular membuat <b>katak dan tikus cepat berkurang</b>. Sementara itu, <b>elang mendapat banyak makanan</b> sehingga populasinya meningkat.'
+      },
+      {
+        title: 'Jika Jumlah Tumbuhan (Produsen) Berkurang 🌿⬇️',
+        bars: [
+          { label: 'Rumput', val: 18, color: 'bg-rose-500' },
+          { label: 'Belalang', val: 25, color: 'bg-amber-500' },
+          { label: 'Katak', val: 30, color: 'bg-orange-400' },
+          { label: 'Ular', val: 35, color: 'bg-rose-400' },
+          { label: 'Elang', val: 30, color: 'bg-slate-400' }
+        ],
+        desc: 'Tumbuhan adalah sumber makanan utama. Jika produsen berkurang drastis, <b>seluruh konsumen akan kekurangan makanan</b> dan ekosistem terancam rusak!'
+      },
+      {
+        title: 'Jika Pengurai (Dekomposer) Menghilang 🍄❌',
+        bars: [
+          { label: 'Rumput', val: 28, color: 'bg-amber-500' },
+          { label: 'Belalang', val: 38, color: 'bg-lime-500' },
+          { label: 'Katak', val: 40, color: 'bg-teal-400' },
+          { label: 'Ular', val: 42, color: 'bg-orange-400' },
+          { label: 'Pengurai', val: 5, color: 'bg-rose-600' }
+        ],
+        desc: 'Tanpa pengurai seperti jamur dan bakteri, <b>sisa makhluk hidup tidak terurai</b>, sampah organik menumpuk, dan <b>tanah menjadi tidak subur</b>.'
+      }
+    ];
+
+    function runImpactSim(idx) {
+      sfx('click');
+      appState.simDone.impact = true;
+      persistState();
+      const s = impactScenarios[idx];
+      document.getElementById('impact-title').textContent = s.title;
+      document.getElementById('impact-desc').innerHTML = s.desc;
+      document.getElementById('impact-chart').innerHTML = s.bars.map(b => `
+        <div class="flex flex-col items-center justify-end h-full gap-1">
+          <span class="text-xs font-extrabold text-slate-700">${b.val}%</span>
+          <div class="w-full max-w-[54px] ${b.color} rounded-t-xl bar-fill shadow-sm" style="height: ${b.val}%;"></div>
+          <span class="text-[11px] font-bold text-slate-600">${b.label}</span>
+        </div>
+      `).join('');
+    }
+
+    /* =====================================================
+       MENU 3: PRAKTIKUM VIRTUAL & TABEL PENGAMATAN
+    ===================================================== */
+    const virtEcoData = {
+      sawah: [
+        { icon: '🌾', name: 'Padi', jenis: 'Tumbuhan', peran: 'Produsen', info: 'Padi membuat makanannya sendiri melalui fotosintesis.' },
+        { icon: '🦗', name: 'Belalang', jenis: 'Hewan', peran: 'Konsumen I', info: 'Belalang memakan daun padi dan dimakan katak.' },
+        { icon: '🐀', name: 'Tikus', jenis: 'Hewan', peran: 'Konsumen I', info: 'Tikus memakan bulir padi dan dimakan ular.' },
+        { icon: '🐸', name: 'Katak', jenis: 'Hewan', peran: 'Konsumen II', info: 'Katak memakan serangga seperti belalang.' },
+        { icon: '🐍', name: 'Ular', jenis: 'Hewan', peran: 'Konsumen III', info: 'Ular memangsa tikus dan katak di sawah.' }
+      ],
+      kebun: [
+        { icon: '🥬', name: 'Sayuran', jenis: 'Tumbuhan', peran: 'Produsen', info: 'Tumbuhan hijau di kebun berperan sebagai produsen.' },
+        { icon: '🐛', name: 'Ulat', jenis: 'Hewan', peran: 'Konsumen I', info: 'Ulat memakan daun sayuran.' },
+        { icon: '🐦', name: 'Burung', jenis: 'Hewan', peran: 'Konsumen II', info: 'Burung memakan ulat dan serangga kebun.' },
+        { icon: '🐈', name: 'Kucing', jenis: 'Hewan', peran: 'Konsumen III', info: 'Kucing dapat memangsa burung kecil atau tikus.' },
+        { icon: '🪱', name: 'Cacing', jenis: 'Hewan', peran: 'Pengurai', info: 'Cacing membantu menguraikan sisa daun kering.' }
+      ],
+      kolam: [
+        { icon: '🌿', name: 'Teratai/Alga', jenis: 'Tumbuhan', peran: 'Produsen', info: 'Tumbuhan air menghasilkan energi dari cahaya matahari.' },
+        { icon: '🦐', name: 'Udang Kecil', jenis: 'Hewan', peran: 'Konsumen I', info: 'Udang kecil memakan alga dan plankton.' },
+        { icon: '🐟', name: 'Ikan Kecil', jenis: 'Hewan', peran: 'Konsumen II', info: 'Ikan kecil memakan udang kecil atau jentik.' },
+        { icon: '🦆', name: 'Bangau/Bebek', jenis: 'Hewan', peran: 'Konsumen III', info: 'Burung air memangsa ikan kecil di kolam.' },
+        { icon: '🦠', name: 'Bakteri Air', jenis: 'Mikroorganisme', peran: 'Pengurai', info: 'Menguraikan sisa organisme mati di dasar kolam.' }
+      ]
+    };
+
+    function switchVirtEco(eco) {
+      sfx('click');
+      ['sawah', 'kebun', 'kolam'].forEach(k => {
+        document.getElementById('veco-' + k).className = k === eco
+          ? 'px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs sm:text-sm font-bold'
+          : 'px-3 py-1.5 rounded-xl bg-white text-slate-700 border text-xs sm:text-sm font-bold';
+      });
+      document.getElementById('virtual-eco-stage').innerHTML = virtEcoData[eco].map(o => `
+        <button onclick="showVirtInfo('${o.name}', '${o.jenis}', '${o.peran}', '${o.info}')" class="btn-adventure p-3 rounded-2xl bg-emerald-50 hover:bg-yellow-100 border-2 border-emerald-200 text-center">
+          <div class="text-4xl mb-1">${o.icon}</div>
+          <div class="font-bold text-xs text-slate-800">${o.name}</div>
+        </button>
+      `).join('');
+    }
+    function showVirtInfo(name, jenis, peran, info) {
+      sfx('correct');
+      document.getElementById('virtual-eco-info').innerHTML = `🔍 <b>${name}</b> (${jenis}) — Peran: <span class="text-emerald-700">${peran}</span>. ${info}`;
+    }
+
+    function renderObsTable() {
+      document.getElementById('obs-tbody').innerHTML = appState.obsRows.map((r, i) => `
+        <tr>
+          <td class="p-2"><input value="${r.nama}" oninput="appState.obsRows[${i}].nama=this.value;persistState()" class="w-full p-1.5 rounded border font-semibold text-xs sm:text-sm" /></td>
+          <td class="p-2"><input value="${r.jenis}" oninput="appState.obsRows[${i}].jenis=this.value;persistState()" class="w-full p-1.5 rounded border font-semibold text-xs sm:text-sm" /></td>
+          <td class="p-2"><input value="${r.peran}" oninput="appState.obsRows[${i}].peran=this.value;persistState()" class="w-full p-1.5 rounded border font-semibold text-xs sm:text-sm" /></td>
+          <td class="p-2"><input value="${r.hub}" oninput="appState.obsRows[${i}].hub=this.value;persistState()" class="w-full p-1.5 rounded border font-semibold text-xs sm:text-sm" /></td>
+        </tr>
+      `).join('');
+    }
+    function addObsRow() {
+      sfx('click');
+      appState.obsRows.push({ nama: '', jenis: '', peran: '', hub: '' });
+      renderObsTable();
+      persistState();
+    }
+    function savePrakState() { persistState(); }
+
+    /* =====================================================
+       MENU 4: GAME EDUKATIF (3 PERMAINAN)
+    ===================================================== */
+    function switchGameTab(tab) {
+      sfx('click');
+      [1, 2, 3].forEach(i => {
+        document.getElementById('game-tab-' + i).className = i === tab
+          ? 'py-3 px-4 rounded-2xl font-display font-bold bg-amber-500 text-white shadow btn-adventure'
+          : 'py-3 px-4 rounded-2xl font-display font-bold bg-slate-100 text-slate-700 hover:bg-amber-100 btn-adventure';
+      });
+      if (tab === 1) renderGame1();
+      if (tab === 2) renderGame2();
+      if (tab === 3) renderGame3();
+    }
+
+    // Game 1: Susun Rantai Cepat
+    function renderGame1() {
+      document.getElementById('game-stage').innerHTML = `
+        <div class="text-center space-y-4">
+          <h3 class="font-display text-2xl font-bold text-amber-800">⚡ Game 1: Susun Rantai Makanan Cepat</h3>
+          <p class="font-bold text-slate-600 text-sm">Manakah urutan rantai makanan ekosistem sawah yang BENAR?</p>
+          <div class="grid grid-cols-1 gap-3 max-w-xl mx-auto">
+            <button onclick="scoreGame(1, false)" class="btn-adventure p-4 rounded-2xl bg-white border-2 border-amber-200 hover:bg-amber-100 font-bold text-sm">Tikus → Padi → Elang → Ular</button>
+            <button onclick="scoreGame(1, true)" class="btn-adventure p-4 rounded-2xl bg-white border-2 border-amber-200 hover:bg-amber-100 font-bold text-sm">Padi → Tikus → Ular → Elang</button>
+            <button onclick="scoreGame(1, false)" class="btn-adventure p-4 rounded-2xl bg-white border-2 border-amber-200 hover:bg-amber-100 font-bold text-sm">Elang → Ular → Tikus → Padi</button>
+          </div>
+          <div id="game-fb" class="font-bold text-lg"></div>
+        </div>
+      `;
+    }
+
+    // Game 2: Siapa Aku?
+    const riddlePool = [
+      { clue: 'Aku tumbuh hijau, membuat makanan sendiri dengan bantuan matahari, dan dimakan belalang.', opts: ['Rumput (Produsen)', 'Katak (Konsumen II)', 'Jamur (Pengurai)'], ans: 0 },
+      { clue: 'Aku menguraikan sisa daun dan hewan mati menjadi tanah subur.', opts: ['Elang (Puncak)', 'Bakteri & Jamur (Pengurai)', 'Kelinci (Konsumen I)'], ans: 1 }
+    ];
+    let rIdx = 0;
+    function renderGame2() {
+      const r = riddlePool[rIdx % riddlePool.length];
+      document.getElementById('game-stage').innerHTML = `
+        <div class="text-center space-y-4">
+          <h3 class="font-display text-2xl font-bold text-amber-800">🕵️ Game 2: Siapa Aku?</h3>
+          <div class="max-w-lg mx-auto bg-white p-5 rounded-3xl border-2 border-amber-300 text-lg font-bold text-slate-800">"${r.clue}"</div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-2xl mx-auto">
+            ${r.opts.map((o, i) => `<button onclick="scoreGame(2, ${i === r.ans}); rIdx++;" class="btn-adventure p-3 rounded-2xl bg-white border-2 border-sky-200 hover:bg-sky-50 font-bold text-sm">${o}</button>`).join('')}
+          </div>
+          <div id="game-fb" class="font-bold text-lg"></div>
+        </div>
+      `;
+    }
+
+    // Game 3: Tantangan Penjelajah Ekosistem
+    function renderGame3() {
+      document.getElementById('game-stage').innerHTML = `
+        <div class="text-center space-y-4">
+          <h3 class="font-display text-2xl font-bold text-amber-800">🧭 Game 3: Tantangan Penjelajah Ekosistem</h3>
+          <p class="font-bold text-slate-700 max-w-xl mx-auto">Jika di sawah banyak ular diburu manusia hingga habis, langkah terbaik apa yang harus dilakukan agar panen padi tetap aman?</p>
+          <div class="grid grid-cols-1 gap-3 max-w-xl mx-auto">
+            <button onclick="scoreGame(3, false)" class="btn-adventure p-3.5 rounded-2xl bg-white border-2 border-amber-200 font-bold text-sm">Memburu burung elang juga</button>
+            <button onclick="scoreGame(3, true)" class="btn-adventure p-3.5 rounded-2xl bg-white border-2 border-amber-200 font-bold text-sm">Melindungi ular sawah dan burung hantu sebagai pemangsa alami tikus</button>
+            <button onclick="scoreGame(3, false)" class="btn-adventure p-3.5 rounded-2xl bg-white border-2 border-amber-200 font-bold text-sm">Menebang semua tumbuhan di sekitar sawah</button>
+          </div>
+          <div id="game-fb" class="font-bold text-lg"></div>
+        </div>
+      `;
+    }
+
+    function scoreGame(num, ok) {
+      const fb = document.getElementById('game-fb');
+      if (ok) {
+        sfx('win');
+        appState.gameScore['g' + num] = (appState.gameScore['g' + num] || 0) + 100;
+        persistState();
+        fb.innerHTML = '<span class="text-emerald-700">⭐⭐⭐ Benar! +100 Poin!</span>';
+        showToast('Hebat! Kamu mendapatkan bintang & +100 poin!', 'success');
+      } else {
+        sfx('wrong');
+        fb.innerHTML = '<span class="text-rose-600">😅 Belum tepat, ayo coba main ulang!</span>';
+      }
+    }
+
+    /* =====================================================
+       MENU 5: LKPD DIGITAL
+    ===================================================== */
+    function checkLKPD() {
+      const a1 = [
+        document.getElementById('lkpd-a1-1').value === 'produsen',
+        document.getElementById('lkpd-a1-2').value === 'konsumen',
+        document.getElementById('lkpd-a1-3').value === 'pengurai',
+        document.getElementById('lkpd-a1-4').value === 'konsumen'
+      ];
+      const benar = a1.filter(Boolean).length;
+      const fb = document.getElementById('lkpd-feedback');
+      fb.classList.remove('hidden', 'bg-emerald-100', 'text-emerald-800', 'bg-amber-100', 'text-amber-800');
+      if (benar === 4) {
+        sfx('win');
+        fb.classList.add('bg-emerald-100', 'text-emerald-800');
+        fb.textContent = `🎉 Aktivitas 1 benar semua (4/4)! Jawaban esai & kesimpulanmu siap dicetak.`;
+      } else {
+        sfx('wrong');
+        fb.classList.add('bg-amber-100', 'text-amber-800');
+        fb.textContent = `📝 Aktivitas 1 benar ${benar}/4. Periksa kembali peran Padi, Belalang, Jamur, dan Elang ya!`;
+      }
+    }
+    function resetLKPD() {
+      sfx('click');
+      ['lkpd-nama','lkpd-kelas','lkpd-a1-1','lkpd-a1-2','lkpd-a1-3','lkpd-a1-4','lkpd-a2','lkpd-a3','lkpd-a4','lkpd-a5'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('lkpd-feedback').classList.add('hidden');
+    }
+
+    /* =====================================================
+       MENU 6: EVALUASI (23 SOAL)
+    ===================================================== */
+    const evalQuestions = [
+      // 10 Pilihan Ganda
+      { type: 'PG', q: 'Urutan rantai makanan yang benar di padang rumput adalah...', opts: ['Rumput → Belalang → Katak → Ular → Elang', 'Belalang → Rumput → Ular → Katak → Elang', 'Elang → Ular → Katak → Belalang → Rumput'], ans: 0, explain: 'Rantai makanan selalu dimulai dari produsen (rumput) menuju konsumen.' },
+      { type: 'PG', q: 'Makhluk hidup yang dapat membuat makanan sendiri disebut...', opts: ['Konsumen', 'Produsen', 'Pengurai'], ans: 1, explain: 'Produsen (tumbuhan hijau) berfotosintesis menghasilkan makanan sendiri.' },
+      { type: 'PG', q: 'Sumber energi utama dalam rantai makanan berasal dari...', opts: ['Air', 'Matahari', 'Tanah'], ans: 1, explain: 'Cahaya matahari digunakan tumbuhan hijau untuk fotosintesis.' },
+      { type: 'PG', q: 'Hewan yang berperan sebagai konsumen tingkat I pada ekosistem sawah adalah...', opts: ['Belalang', 'Katak', 'Elang'], ans: 0, explain: 'Belalang memakan padi (produsen) secara langsung.' },
+      { type: 'PG', q: 'Jamur dan bakteri tanah berperan sebagai...', opts: ['Produsen', 'Konsumen II', 'Pengurai (dekomposer)'], ans: 2, explain: 'Jamur dan bakteri menguraikan sisa makhluk hidup mati menjadi zat hara.' },
+      { type: 'PG', q: 'Gabungan beberapa rantai makanan yang saling berhubungan disebut...', opts: ['Jaring-jaring makanan', 'Populasi', 'Habitat'], ans: 0, explain: 'Jaring-jaring makanan terdiri atas banyak rantai makanan.' },
+      { type: 'PG', q: 'Dalam rantai Padi → Tikus → Ular → Elang, ular berperan sebagai...', opts: ['Konsumen I', 'Konsumen II', 'Konsumen III'], ans: 1, explain: 'Tikus adalah Konsumen I, maka pemakan tikus (ular) adalah Konsumen II.' },
+      { type: 'PG', q: 'Jika populasi ular sawah menurun drastis, populasi tikus akan...', opts: ['Meningkat pesat', 'Punah', 'Tetap sama'], ans: 0, explain: 'Pemangsa alami tikus berkurang sehingga tikus berkembang biak pesat.' },
+      { type: 'PG', q: 'Arah panah pada rantai makanan menunjukkan perpindahan...', opts: ['Air', 'Energi makanan', 'Udara'], ans: 1, explain: 'Panah mengarah dari yang dimakan ke yang memakan.' },
+      { type: 'PG', q: 'Contoh rantai makanan di ekosistem perairan adalah...', opts: ['Padi → Tikus → Ular', 'Fitoplankton → Zooplankton → Ikan kecil → Ikan besar', 'Rumput → Kelinci → Harimau'], ans: 1, explain: 'Fitoplankton adalah produsen di perairan.' },
+      // 5 Benar/Salah
+      { type: 'BS', q: 'Tumbuhan hijau berperan sebagai produsen karena mampu berfotosintesis.', ans: 'Benar', explain: 'Tepat, tumbuhan menghasilkan makanan sendiri.' },
+      { type: 'BS', q: 'Jamur merupakan contoh konsumen puncak dalam rantai makanan.', ans: 'Salah', explain: 'Jamur adalah pengurai (dekomposer), bukan konsumen puncak.' },
+      { type: 'BS', q: 'Jaring-jaring makanan lebih sederhana daripada satu rantai makanan.', ans: 'Salah', explain: 'Jaring-jaring makanan justru lebih kompleks.' },
+      { type: 'BS', q: 'Energi berpindah dari konsumen ke produsen.', ans: 'Salah', explain: 'Energi berpindah dari produsen ke konsumen.' },
+      { type: 'BS', q: 'Keseimbangan ekosistem terjaga jika semua peran makhluk hidup berjalan baik.', ans: 'Benar', explain: 'Benar, setiap organisme saling bergantung.' },
+      // 5 Menjodohkan
+      { type: 'JODOH', q: 'Jodohkan: Padi / Rumput berperan sebagai...', opts: ['Produsen', 'Konsumen I', 'Konsumen II', 'Pengurai'], ans: 'Produsen', explain: 'Tumbuhan hijau adalah produsen.' },
+      { type: 'JODOH', q: 'Jodohkan: Belalang / Kelinci berperan sebagai...', opts: ['Produsen', 'Konsumen I', 'Konsumen II', 'Pengurai'], ans: 'Konsumen I', explain: 'Pemakan tumbuhan adalah konsumen I.' },
+      { type: 'JODOH', q: 'Jodohkan: Katak pemakan belalang berperan sebagai...', opts: ['Produsen', 'Konsumen I', 'Konsumen II', 'Pengurai'], ans: 'Konsumen II', explain: 'Pemakan konsumen I adalah konsumen II.' },
+      { type: 'JODOH', q: 'Jodohkan: Jamur dan cacing tanah berperan sebagai...', opts: ['Produsen', 'Konsumen I', 'Konsumen II', 'Pengurai'], ans: 'Pengurai', explain: 'Mereka menguraikan sisa organisme.' },
+      { type: 'JODOH', q: 'Jodohkan: Elang di akhir rantai makanan disebut...', opts: ['Produsen', 'Konsumen Puncak', 'Pengurai', 'Dekomposer'], ans: 'Konsumen Puncak', explain: 'Tidak ada pemangsa lain yang memangsanya.' },
+      // 3 Uraian
+      { type: 'URAIAN', q: 'Jelaskan dengan bahasamu sendiri apa perbedaan rantai makanan dan jaring-jaring makanan!', rubric: 'Skor penuh jika siswa menjelaskan rantai makanan = 1 jalur lurus, jaring-jaring makanan = gabungan beberapa rantai makanan.' },
+      { type: 'URAIAN', q: 'Mengapa peran matahari sangat penting bagi kelangsungan hidup semua makhluk di bumi?', rubric: 'Skor penuh jika siswa menyebutkan matahari dibutuhkan tumbuhan untuk fotosintesis sebagai sumber energi awal.' },
+      { type: 'URAIAN', q: 'Apa yang harus kita lakukan agar keseimbangan ekosistem di lingkungan sekolah tetap terjaga?', rubric: 'Skor penuh jika siswa memberikan contoh nyata seperti tidak merusak tanaman dan tidak membuang sampah sembarangan.' }
+    ];
+
+    function startEval() {
+      sfx('click');
+      appState.evalIndex = 0;
+      document.getElementById('eval-intro').classList.add('hidden');
+      document.getElementById('eval-result').classList.add('hidden');
+      document.getElementById('eval-quiz').classList.remove('hidden');
+      renderEvalQuestion();
+    }
+
+    function renderEvalQuestion() {
+      const i = appState.evalIndex;
+      const q = evalQuestions[i];
+      document.getElementById('eval-type-badge').textContent = q.type === 'PG' ? 'Pilihan Ganda' : q.type === 'BS' ? 'Benar / Salah' : q.type === 'JODOH' ? 'Menjodohkan' : 'Uraian (Penilaian Guru)';
+      document.getElementById('eval-num').textContent = `Soal ${i + 1} / ${evalQuestions.length}`;
+      document.getElementById('eval-progress').style.width = `${Math.round(((i + 1) / evalQuestions.length) * 100)}%`;
+
+      const curAns = appState.evalAnswers[i];
+      let inputHtml = '';
+      if (q.type === 'PG') {
+        inputHtml = q.opts.map((o, oi) => `
+          <button onclick="setEvalAns(${i}, ${oi})" class="w-full text-left p-3.5 rounded-2xl border-2 font-bold text-sm ${curAns === oi ? 'bg-rose-500 text-white border-rose-600' : 'bg-white border-slate-200 hover:bg-rose-50'}">${o}</button>
+        `).join('');
+      } else if (q.type === 'BS') {
+        inputHtml = ['Benar', 'Salah'].map(v => `
+          <button onclick="setEvalAns(${i}, '${v}')" class="w-full sm:w-48 p-4 rounded-2xl border-2 font-display font-bold text-lg ${curAns === v ? 'bg-rose-500 text-white border-rose-600' : 'bg-white border-slate-200 hover:bg-rose-50'}">${v}</button>
+        `).join('');
+      } else if (q.type === 'JODOH') {
+        inputHtml = `<select onchange="setEvalAns(${i}, this.value)" class="w-full max-w-sm p-3 rounded-2xl border-2 border-rose-300 font-bold text-sm bg-white">
+          <option value="">-- Pilih pasangan yang tepat --</option>
+          ${q.opts.map(o => `<option value="${o}" ${curAns === o ? 'selected' : ''}>${o}</option>`).join('')}
+        </select>`;
+      } else {
+        inputHtml = `<textarea oninput="setEvalAns(${i}, this.value)" rows="4" placeholder="Tuliskan jawaban uraianmu dengan jelas..." class="w-full p-3 rounded-2xl border-2 border-rose-200 font-semibold text-sm">${curAns || ''}</textarea>
+        <p class="text-xs font-bold text-amber-700 mt-2">ℹ️ Soal uraian akan diperiksa menggunakan pedoman penilaian guru (tidak dinilai otomatis penuh).</p>`;
+      }
+
+      document.getElementById('eval-question-box').innerHTML = `
+        <h3 class="font-display text-xl font-bold text-slate-800 mb-4">${q.q}</h3>
+        <div class="flex flex-col ${q.type === 'BS' ? 'sm:flex-row' : ''} gap-3">${inputHtml}</div>
+      `;
+
+      document.getElementById('eval-prev').disabled = i === 0;
+      document.getElementById('eval-next').classList.toggle('hidden', i === evalQuestions.length - 1);
+      document.getElementById('eval-finish').classList.toggle('hidden', i !== evalQuestions.length - 1);
+    }
+
+    function setEvalAns(i, val) { sfx('click'); appState.evalAnswers[i] = val; renderEvalQuestion(); }
+    function moveEval(delta) {
+      const next = appState.evalIndex + delta;
+      if (next >= 0 && next < evalQuestions.length) { sfx('click'); appState.evalIndex = next; renderEvalQuestion(); }
+    }
+
+    function finishEval() {
+      sfx('win');
+      document.getElementById('eval-quiz').classList.add('hidden');
+      let benar = 0;
+      const objTotal = 20;
+      const detailHtml = evalQuestions.map((q, i) => {
+        const ans = appState.evalAnswers[i];
+        if (q.type === 'URAIAN') {
+          return `<div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm"><b>${i+1}. [Uraian]</b> ${q.q}<br/><i>Jawabanmu:</i> ${ans || '(Kosong)'}<br/><span class="text-amber-800 font-bold">Pedoman Penilaian: ${q.rubric}</span></div>`;
+        }
+        const ok = ans === q.ans;
+        if (ok) benar++;
+        return `<div class="p-3 rounded-xl ${ok ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'} border text-xs sm:text-sm"><b>${i+1}.</b> ${ok ? '✅ Benar' : '❌ Kurang tepat'} — ${q.explain}</div>`;
+      }).join('');
+
+      const skor = Math.round((benar / objTotal) * 100);
+      const kategori = skor >= 85 ? 'Sangat Baik 🌟' : skor >= 70 ? 'Baik 👍' : skor >= 55 ? 'Cukup 📚' : 'Perlu Bimbingan 💪';
+      document.getElementById('eval-result').classList.remove('hidden');
+      document.getElementById('eval-result').innerHTML = `
+        <div class="text-center bg-gradient-to-r from-emerald-500 to-sky-500 text-white p-6 rounded-3xl">
+          <div class="text-5xl mb-2">🎉</div>
+          <h3 class="font-display text-3xl font-bold">Nilai Objektif: ${skor}</h3>
+          <p class="font-bold mt-1">Benar ${benar} dari ${objTotal} soal objektif • Kategori: ${kategori}</p>
+          <p class="text-xs mt-2 text-yellow-100">*3 soal uraian dinilai terpisah oleh guru menggunakan rubrik di bawah ini.</p>
+        </div>
+        <div class="space-y-2 max-h-96 overflow-y-auto">${detailHtml}</div>
+        <div class="text-center">
+          <button onclick="startEval()" class="btn-adventure px-6 py-3 rounded-2xl bg-rose-500 text-white font-display font-bold">🔄 Ulangi Evaluasi</button>
+        </div>
+      `;
+    }
+
+    /* =====================================================
+       INISIALISASI SAAT HALAMAN SELESAI DIMUAT
+    ===================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Animasi loading bar
+      const bar = document.getElementById('loading-bar');
+      setTimeout(() => bar.style.width = '55%', 250);
+      setTimeout(() => bar.style.width = '100%', 700);
+      setTimeout(() => {
+        const ls = document.getElementById('loading-screen');
+        ls.style.opacity = '0';
+        ls.style.visibility = 'hidden';
+      }, 1150);
+
+      renderMateri();
+      loadChainSim(0);
+      switchVirtEco('sawah');
+      renderObsTable();
+      switchGameTab(1);
+      syncAudioButtons();
+      updateProgressUI();
+    });
+  </script>
+</body>
+</html>
